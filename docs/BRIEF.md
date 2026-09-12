@@ -8,7 +8,7 @@ background is an animation beautiful enough to carry the brand on its own.
 
 ## 1. What munerate is
 
-munerate builds the financial core for physical AI — the rails that let
+munerate builds AI's financial core — the rails that let
 autonomous systems hold value, move it, be paid, be insured, be verified.
 The name reads as *remunerate* with the prefix removed, which is the whole
 idea: the brand is the root, and every product is a prefix on it —

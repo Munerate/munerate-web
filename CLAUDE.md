@@ -1,6 +1,6 @@
 # munerate-web
 
-**munerate** — Finance for intelligence. The financial core for physical AI.
+**munerate** — Finance for intelligence. AI's Financial Core.
 
 Read `docs/BRIEF.md` before doing anything. It is the kick-off brief and the
 statement of taste for this project. `docs/ANIMATION.md` explains how the

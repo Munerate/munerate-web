@@ -11,7 +11,7 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: "munerate — Finance for intelligence",
-  description: "The financial core for physical AI",
+  description: "AI's Financial Core",
   metadataBase: new URL("https://munerate.com"),
   icons: { icon: "/favicon.svg" },
   openGraph: {
