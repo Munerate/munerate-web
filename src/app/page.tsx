@@ -12,7 +12,7 @@ export default function Landing() {
         <header className="landing__top">
           <span>munerate</span>
           <HomeMark />
-          <span className="landing__hide-sm">AI's Financial Core</span>
+          <span className="landing__hide-sm">AI&apos;s Financial Core</span>
         </header>
 
         <Hero />
