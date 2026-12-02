@@ -5,7 +5,7 @@
 export const DISCLOSURE: readonly string[] = [
   "Compute Credit Watch is Munerate's opinion, based only on public information: company filings, earnings materials, bond and loan terms, rating agency publications and credible news.",
   "It is not investment, legal or tax advice. It is not an offer or solicitation to buy or sell any security or other financial product, and it makes no recommendation to buy, sell or hold anything.",
-  "Munerate has a commercial interest in distributed compute: we are building a financial rail for machine financing and an open-source inference network. We are sceptical of the centralised buildout this report examines. Read it knowing that.",
+  "Munerate has a commercial interest in distributed compute: we are building a financial rail for machine financing and an open-source inference network. We are sceptical of the data centre buildout this report examines. Read it knowing that.",
   "The Munerate score is an opinion expressed as arithmetic. It is not a credit rating, and Munerate is not a credit rating agency.",
   "The data may be wrong, incomplete or out of date. Check the cited sources before relying on anything here.",
 ];

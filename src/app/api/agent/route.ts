@@ -82,6 +82,23 @@ function parse(body: unknown): Turn[] | null {
   return turns;
 }
 
+/**
+ * Engine-specific request fields from AGENT_EXTRA_BODY (a JSON object), e.g.
+ * {"chat_template_kwargs":{"enable_thinking":false}} for a model that would
+ * otherwise spend its token budget on hidden reasoning before answering.
+ * The fields this route sets itself always win.
+ */
+function extraBody(): Record<string, unknown> {
+  const raw = process.env.AGENT_EXTRA_BODY;
+  if (!raw) return {};
+  try {
+    const v: unknown = JSON.parse(raw);
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function POST(req: Request) {
   const up = upstream();
   const model = agentModel();
@@ -147,7 +164,7 @@ export async function POST(req: Request) {
         const call = fetch(`${up.url}/v1/chat/completions`, {
           method: "POST",
           headers: { Authorization: `Bearer ${up.key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model, messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.2 }),
+          body: JSON.stringify({ ...extraBody(), model, messages, stream: true, max_tokens: MAX_TOKENS, temperature: 0.2 }),
           signal: abort.signal,
           cache: "no-store",
         });

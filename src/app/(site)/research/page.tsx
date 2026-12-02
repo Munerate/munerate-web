@@ -66,13 +66,13 @@ export default async function Research() {
           <div className="wrap grid-2">
             <div>
               <p className="eyebrow">House view</p>
-              <h2 className="h2">We are sceptical of the centralised buildout</h2>
+              <h2 className="h2">We are sceptical of the data centre buildout</h2>
             </div>
             <div className="prose">
               <p>
-                Our view is that compute should be distributed: across many owners, many sites and many kinds of
-                machine. We are sceptical of the centralised AI buildout in the United States, and this report is
-                where we test that scepticism against what companies and rating agencies actually publish.
+                We are sceptical of the data centre buildout. Our view is that compute should be distributed: across
+                many owners, many sites and many kinds of machine. This report is where we test that scepticism
+                against what companies and rating agencies actually publish.
               </p>
               <p>
                 We have an interest, and you should know it. Munerate is building a financial rail for machine
@@ -87,18 +87,30 @@ export default async function Research() {
           </div>
         </section>
 
-        <section className="section">
-          <div className="wrap">
-            <div className="section__head">
-              <p className="eyebrow">Latest issue</p>
-              <h2 className="h2">By email, when something changes</h2>
+        <section className="section" id="subscribe">
+          <div className="wrap grid-2">
+            <div>
+              <p className="eyebrow">Subscribe here</p>
+              <h2 className="h2">Compute Credit Watch, by email</h2>
+              <p className="lede">
+                Who is borrowing to build AI capacity, on what terms, and when it falls due. Read from the filings,
+                cited line by line, and sent to your inbox.
+              </p>
+              <p className="small muted" style={{ marginTop: "var(--space-4)", maxWidth: "var(--measure)" }}>
+                Free. One confirmation email, then the report. Unsubscribe in one click.
+              </p>
+              <div style={{ marginTop: "var(--space-8)" }}>
+                <LatestIssue />
+              </div>
+              <p className="small" style={{ marginTop: "var(--space-6)" }}>
+                <Link className="link" href="/research/issues">
+                  All issues
+                </Link>
+              </p>
             </div>
-            <LatestIssue />
-            <p className="small" style={{ marginTop: "var(--space-6)" }}>
-              <Link className="link" href="/research/issues">
-                All issues
-              </Link>
-            </p>
+            <div>
+              <SubscribeForm />
+            </div>
           </div>
         </section>
 
@@ -131,17 +143,6 @@ export default async function Research() {
                 </ul>
               </div>
             ))}
-          </div>
-        </section>
-
-        <section className="section" id="subscribe">
-          <div className="wrap grid-2">
-            <div>
-              <p className="eyebrow">Subscribe</p>
-              <h2 className="h2">Get each issue</h2>
-              <p className="lede">An email when a company page changes. No schedule padding, no marketing.</p>
-            </div>
-            <SubscribeForm />
           </div>
         </section>
 

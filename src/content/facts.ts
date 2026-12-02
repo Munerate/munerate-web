@@ -136,7 +136,7 @@ export const FACTS: readonly Fact[] = [
   {
     topic: "research",
     claim:
-      "Munerate's house view is sceptical of the centralised US AI buildout and holds that compute should be distributed. Munerate has a commercial interest in distributed compute.",
+      "Munerate's house view is sceptical of the data centre buildout and holds that compute should be distributed. Munerate has a commercial interest in distributed compute.",
     source: "brief",
   },
 ];
