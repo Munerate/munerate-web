@@ -8,10 +8,32 @@ background field works and how to tune it.
 
 ## What this is right now
 
-A single landing page: the wordmark, the tagline, and a full-viewport liquid
-guilloché rendered in WebGL2. That animation is the product of this phase.
-Everything else is scaffolding for what comes later (subdomain surfaces —
-see `docs/SUBDOMAINS.md`).
+The institutional website for Munerate: a financial rail, not a bank or
+insurer. The homepage serves private credit investors first. Sections:
+Compute, Inference Pools (PodTorrent), Physical AI, Data, Privacy and
+security, How the money flows, Research (Compute Credit Watch), Company,
+audience access forms, legal drafts, and a private admin area.
+
+The engraved field (`src/lib/guilloche/`) is still the brand's signature and
+sits behind every page hero. `docs/BRIEF.md` remains the statement of taste
+for the field; its "one viewport, no nav, no CTA" scope was superseded on
+2026-12-02 by the institutional brief (`docs/SITE.md`).
+
+## Hard rules for content (from the founder, 2026-12-02)
+
+1. **Every claim must be true today.** No invented customers, volumes, logos,
+   partners, testimonials or team size. Anything not live is labelled with
+   `<Status>` (in pilot, in development, roadmap, demo…). A missing fact is a
+   `<Todo id>` from `src/content/todos.ts`, never a plausible number. A new
+   claim goes into `src/content/facts.ts` with its source first.
+2. **No promised or implied investment returns** anywhere.
+3. **No personal email address or phone number** in the site, source or
+   metadata. All contact goes through forms handled server-side; inboxes come
+   from environment variables.
+4. **No internal product codenames**, including the subbrand prefixes. Plain
+   section names only.
+5. **No named prospects or counterparties.** Deals are described anonymously.
+6. **No crypto token, ever.** Munerate is not presented as a crypto project.
 
 ## Commands
 
@@ -21,6 +43,7 @@ npm run dev          # Next dev server → http://localhost:3000
 npm run build        # production build (must pass before any PR)
 npm run lint
 npm run typecheck
+npm test             # unit tests: scores, simulator maths, research validators
 npm run proto        # bundle the field engine + serve prototype/ on :4173
 npm run shot         # headless screenshot of the prototype (needs playwright)
 ```
@@ -33,16 +56,23 @@ changes. Do not let the prototype and the Next page drift apart.
 ## Layout
 
 ```
-src/app/                Next App Router. layout.tsx (font, metadata), page.tsx (landing), globals.css
-src/components/         GuillocheField.tsx (client wrapper), Wordmark.tsx
+src/app/(site)/         the institutional pages; layout.tsx = header + footer shell
+src/app/(sub)/tele/     the gated telemetry demo host (unlinked from the site)
+src/app/admin/          private review queue, submissions, subscribers (noindex)
+src/app/api/            agent stream, network feed proxy, cron, unsubscribe
+src/components/site/    shell and shared pieces: SiteHeader, SiteFooter, PageHero, Status, Todo, CtaBand
+src/components/live/    homepage live network view + visitor agent
+src/components/{score,simulator,moneyflow,research,forms}/
+src/content/            site.ts (nav, audiences), facts.ts (sourced claims), todos.ts (missing facts)
 src/lib/guilloche/      the field engine — framework-agnostic, zero deps
-  config.ts             every tunable. Tune here first.
-  shaders.ts            GLSL ES 3.00. Touch only for new behaviour.
-  index.ts              runtime: geometry, GL setup, RAF loop, pointer, resize
+src/lib/store/          the one persistence layer (Postgres in prod, .data/ file in dev)
+src/lib/security.ts     signing, form guard (honeypot, timing, rate limit, Turnstile), IP hashing
+src/lib/mail.ts         Resend via fetch; no address in code
+src/lib/{flow,agent,research,score,simulator,admin,subscribers}/
 src/styles/tokens.css   design tokens — colour, type, spacing. Single source of truth.
+src/styles/site.css     shell + shared primitives (.wrap, .section, .h1…, .btn, .card, .status, .todo, .form, .plate)
 prototype/              standalone playground for the field
-docs/                   BRIEF, ANIMATION, SUBDOMAINS
-scripts/shot.mjs        Playwright screenshot helper
+docs/                   BRIEF (field taste), SITE (site brief + operations), ANIMATION, SUBDOMAINS
 ```
 
 ## Conventions
@@ -55,29 +85,27 @@ scripts/shot.mjs        Playwright screenshot helper
   `src/styles/tokens.css`. The engine mirrors the palette in
   `src/lib/guilloche/config.ts`; if you change one, change the other.
 - **Wordmark is type.** `munerate` in Space Grotesk 700, no trailing full
-  stop (decision 2026-09-02). Never an image. Subbrands are
-  `prefix · munerate` via `<Wordmark prefix="re" />`.
+  stop (decision 2026-09-02). Never an image. The `prefix` prop exists but
+  prefix lockups are not shown publicly (hard rule 4).
 - **The mark is geometry.** The node mark (four nodes and a heavier
   centre fused into an M) lives as one path in `src/components/Mark.tsx`,
   drawn as exact metaball tangency and fitted to a centred 100×100 box —
   never a raster, never a filter. `public/favicon.svg` carries the same
-  outline as a static file; change one, change the other. `<HomeMark />`
-  centres it in `.landing__top` as the home button — `/` on the apex,
-  the apex URL on a subdomain surface.
-- **Plain CSS, BEM-ish classes**, one `globals.css` for now. Split into
-  co-located CSS modules only when a second page exists.
-- **Server components by default.** Client components are limited to the
-  interaction islands in `src/components/` — `GuillocheField`, `Hero`,
-  `ThemeToggle`. The page itself stays a server component.
+  outline as a static file; change one, change the other. It sits beside
+  the wordmark in the site header as the home link; `<HomeMark />` is the
+  centred variant used on the demo-gate host.
+- **Plain CSS.** Shared primitives live in `src/styles/site.css` (BEM-ish
+  classes); anything specific to one page or component is a co-located CSS
+  module. No utility framework.
+- **Server components by default.** Client components are interaction
+  islands only (the field, nav toggle, theme toggle, forms, the live view,
+  the score, the simulator). Pages stay server components.
 - **Motion is respectful.** `prefers-reduced-motion` freezes the field to
-  one still frame and disables every hover effect. Beyond the field and the
-  one-time rise-in, motion is hover-driven only: the wordmark's intaglio
-  lift, the field's focus surge, and the ghost URL affixes (`tele·` … `.com`,
-  visible only while the mark is hovered).
-- **The wordmark is a link** to the one live subbrand —
-  https://tele.munerate.com (robotics insurance demo). The other prefixes
-  wait in a comment in `src/components/Hero.tsx` until their surfaces
-  exist.
+  one still frame, and every instrument (live view, score, simulator, money
+  flow) must stay fully usable without animation: no auto-play, and no
+  information carried by motion alone.
+- **The plate.** Instruments sit in a `.plate` panel: dark in both themes.
+  `--gold` is money in motion inside a plate and is used nowhere else.
 - **Two themes, one palette.** Light is the printed note, dark
   (`data-theme="dark"`) is the engraver's plate. Derived tokens flip in
   `src/styles/tokens.css`; the field mirrors them via
@@ -89,7 +117,11 @@ scripts/shot.mjs        Playwright screenshot helper
   density lives in `mobileConfig`. Cap DPR at 2.
 - **Accessibility:** the canvas is `aria-hidden`. All content is real text.
   Contrast of text on cream must stay AA.
-- **No analytics, no cookies, no consent banners** on the landing.
+- **No analytics, no visitor cookies, no consent banners.** The only cookie
+  is the admin session. No IP address is stored (see `src/lib/security.ts`).
+- **Nothing publishes or sends without approval.** The research pipeline
+  only writes drafts to the review queue; publishing a page and sending an
+  issue are explicit admin actions.
 - Commit messages: imperative, one line, no prefix tags.
 
 ## When working on the animation
@@ -100,17 +132,18 @@ scripts/shot.mjs        Playwright screenshot helper
 4. The test is always the question in `docs/BRIEF.md` §3: is it more
    beautiful, and does it still read as engraved money?
 
-## The tele gate
+## The telemetry demo gate
 
-`tele.munerate.com` (host-rewritten by `src/middleware.ts` to
-`src/app/(sub)/tele/`) gates the telemetry demo by IP whitelist — see
-`docs/SUBDOMAINS.md` for the full pattern. Env vars in `.env.example`:
-`RESEND_API_KEY` (unset = log-only), `TELE_WHITELIST` (IPs/CIDRs),
-`TELE_NOTIFY_EMAIL`, `TELE_FROM_EMAIL`. Emails go via Resend's REST API
-with plain `fetch` — no SDK. Test locally at `tele.localhost:3000`.
+The `tele.` host (rewritten by `src/middleware.ts` to `src/app/(sub)/tele/`)
+gates a telemetry demo by IP whitelist (`TELE_WHITELIST`). It is not linked
+from the site and carries no prefix lockup. See `docs/SUBDOMAINS.md`.
+
+## Environment
+
+All variables are documented in `.env.example`. In production `SITE_SECRET`
+and `DATABASE_URL` are required and forms fail closed without them.
 
 ## Out of scope for now
 
-CMS, auth, blog, other subdomain surfaces (only `tele` is live).
-Documented as decisions in `docs/SUBDOMAINS.md`; do not start them
-unprompted.
+A CMS, a blog, visitor accounts, and further subdomain surfaces. Do not
+start them unprompted.

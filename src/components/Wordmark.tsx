@@ -6,7 +6,7 @@ interface Props {
 
 /**
  * The wordmark is type, not an image: `munerate` in Space Grotesk 700.
- * Subbrands (tele · munerate) use the same component.
+ * The optional prefix is not shown publicly (see CLAUDE.md, hard rule 4).
  */
 export function Wordmark({ prefix, as: Tag = "h1" }: Props) {
   return (

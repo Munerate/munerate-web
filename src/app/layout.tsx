@@ -9,15 +9,19 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "Munerate is a financial rail for machines that work. It turns telemetry from GPUs, data centres and robots into data that lenders, insurers and investors can price, places the financing, and instructs settlement. Not a bank, not an insurer.";
+
 export const metadata: Metadata = {
   title: "munerate — Finance for intelligence",
-  description: "AI's Financial Core",
+  description: DESCRIPTION,
   metadataBase: new URL("https://munerate.com"),
   icons: { icon: "/favicon.svg" },
   openGraph: {
-    title: "munerate",
-    description: "Finance for intelligence.",
+    title: "munerate — Finance for intelligence",
+    description: DESCRIPTION,
     type: "website",
+    siteName: "munerate",
   },
 };
 

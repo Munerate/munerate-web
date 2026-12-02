@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { isValidIpOrCidr } from "@/lib/tele/ipAllow";
 import { MAX_IPS, ORG_TYPES, type FormState } from "@/lib/tele/formShared";
-import { adminEmail, applicantEmail, sendEmail, type AccessApplication } from "@/lib/tele/resend";
+import { adminEmail, applicantEmail, notifyAddress, sendEmail, type AccessApplication } from "@/lib/tele/resend";
 
 /**
  * Best-effort rate limit: one submission per IP per minute. The map is
@@ -88,14 +88,18 @@ export async function submitAccessRequest(
     submitterIp: fromIp,
   };
 
-  const admin = await sendEmail(adminEmail(app));
-  if (!admin.ok) {
-    return {
-      status: "error",
-      message:
-        "We couldn't send your application just now. Please try again, or email hello@munerate.com directly.",
-    };
+  const failed: FormState = {
+    status: "error",
+    message:
+      "We couldn't send your application just now. Please try again in a few minutes, or use the contact form at munerate.com/access.",
+  };
+  const inbox = notifyAddress();
+  if (!inbox) {
+    console.error("[tele] NOTIFY_EMAIL is not set: the application could not be delivered.");
+    return failed;
   }
+  const admin = await sendEmail(adminEmail(app, inbox));
+  if (!admin.ok) return failed;
   // Applicant confirmation is best-effort; the application itself is in.
   const confirm = await sendEmail(applicantEmail(app));
   if (!confirm.ok) console.error("[tele] applicant confirmation failed for", email);

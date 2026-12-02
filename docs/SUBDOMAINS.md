@@ -1,7 +1,8 @@
 # Subdomain surfaces — decision record
 
 **Status: active for `tele`** (since 2026-09-02); all other prefixes remain
-deferred. `src/middleware.ts` + `src/app/(sub)/tele/` implement the
+deferred. Since 2026-12-02 prefix names are treated as internal: the host
+still works but the site neither links to it nor shows a prefix lockup. `src/middleware.ts` + `src/app/(sub)/tele/` implement the
 recommended approach below; `src/lib/prefixes.ts` is the prefix registry.
 
 ## The tele gate (first live surface)
@@ -16,7 +17,7 @@ organisations only:
   that one component). Everyone else → `AccessForm`: org, org type,
   contact, email, requested IPs (+ "use my current IP" chip), use case.
 - Submissions go through a Server Action → Resend (plain fetch, no SDK):
-  admin notification to `TELE_NOTIFY_EMAIL` with a paste-ready
+  admin notification to `NOTIFY_EMAIL` (no address in code) with a paste-ready
   `TELE_WHITELIST` line, plus applicant confirmation. `RESEND_API_KEY`
   unset = log-only dev mode. Honeypot + per-IP once-a-minute rate limit.
 - Whitelisting someone = append their IPs to `TELE_WHITELIST` on the host

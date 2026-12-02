@@ -7,7 +7,7 @@ import { Wordmark } from "@/components/Wordmark";
 export function DemoHolding({ ip }: { ip: string }) {
   return (
     <div className="tele__panel">
-      <Wordmark prefix="tele" as="span" />
+      <Wordmark as="span" />
       <h1 className="tele__title">Access granted</h1>
       <p className="tele__lede">
         Your address{ip ? ` (${ip})` : ""} is whitelisted. The robotic

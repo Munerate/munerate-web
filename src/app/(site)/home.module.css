@@ -1,0 +1,175 @@
+/* Homepage only. The cover is one screen: headline inside the field's eye. */
+
+.cover {
+  min-height: calc(100svh - 3.75rem);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding-block: var(--space-12) var(--space-8);
+}
+
+.coverInner {
+  align-self: center;
+  justify-self: center;
+  max-width: 62rem;
+  text-align: center;
+  animation: rise var(--dur-slow) var(--ease-out) both;
+  /* A halo of ground colour: text stays crisp where line-work passes behind. */
+  text-shadow:
+    0 0 0.35em var(--ground),
+    0 0 0.8em var(--ground),
+    0 0 1.4em var(--ground);
+}
+
+.coverInner :global(.btn) {
+  text-shadow: none;
+}
+
+.coverInner :global(.lede) {
+  margin-inline: auto;
+  color: var(--ink);
+  max-width: 44rem;
+}
+
+.for {
+  margin: var(--space-8) 0 0;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.coverFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-8);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.coverFoot span::before {
+  content: "·";
+  margin-right: var(--space-2);
+  color: var(--teal);
+}
+
+/* The one-screen explanation: three verbs, then what we are not. */
+.verbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.verbs li {
+  padding: var(--space-8) var(--space-8) var(--space-8) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.verbs li + li {
+  padding-left: var(--space-8);
+  border-left: 1px solid var(--rule);
+}
+
+.verb {
+  display: block;
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.verbs p {
+  margin: var(--space-4) 0 0;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.nots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.nots li::before {
+  content: "—";
+  margin-right: var(--space-2);
+  color: var(--teal);
+}
+
+.classHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.money {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.research {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .verbs {
+    grid-template-columns: 1fr;
+  }
+
+  .verbs li,
+  .verbs li + li {
+    padding: var(--space-6) 0;
+    border-left: 0;
+  }
+
+  .research,
+  .money {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cover {
+    padding-block: var(--space-8) var(--space-6);
+  }
+
+  .actions :global(.btn) {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverInner {
+    animation: none;
+  }
+}

@@ -31,12 +31,12 @@ export function AccessForm({ currentIp }: { currentIp: string }) {
   if (state.status === "success") {
     return (
       <div className="tele__panel">
-        <Wordmark prefix="tele" as="span" />
+        <Wordmark as="span" />
         <h1 className="tele__title">Application received</h1>
         <p className="tele__lede">
           Thank you — we review every application promptly. Once your IP
           addresses are whitelisted you&apos;ll hear from us by email, and the
-          telemetry demo will load directly at tele.munerate.com.
+          telemetry demo will load at this address.
         </p>
       </div>
     );
@@ -44,7 +44,7 @@ export function AccessForm({ currentIp }: { currentIp: string }) {
 
   return (
     <div className="tele__panel">
-      <Wordmark prefix="tele" as="span" />
+      <Wordmark as="span" />
       <h1 className="tele__title">Request demo access</h1>
       <p className="tele__lede">
         The robotic telemetry demo is available to whitelisted organisations.

@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { GuillocheField } from "@/components/GuillocheField";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { MailingList } from "@/components/MailingList";
 import { HomeMark } from "@/components/Mark";
 import { isAllowed } from "@/lib/tele/ipAllow";
 import { AccessForm } from "./AccessForm";
 import { DemoHolding } from "./DemoHolding";
 
 export const metadata: Metadata = {
-  title: "tele · munerate — telemetry demo access",
+  title: "Telemetry demo access — munerate",
   description: "Kinetic Telemetry : Quantified Risk. Whitelisted access only.",
 };
 
@@ -44,7 +43,7 @@ export default async function TeleGate() {
       />
       <main className="landing tele">
         <header className="landing__top">
-          <span>tele · munerate</span>
+          <span>munerate · telemetry demo</span>
           <HomeMark href={HOME} />
           <span className="landing__hide-sm">Kinetic Telemetry : Quantified Risk</span>
         </header>
@@ -56,7 +55,7 @@ export default async function TeleGate() {
         <footer className="landing__bottom">
           <span className="landing__hide-sm">© {new Date().getFullYear()} munerate</span>
           <ThemeToggle />
-          <MailingList />
+          <a href={`${HOME}/access`}>Contact</a>
         </footer>
       </main>
     </>

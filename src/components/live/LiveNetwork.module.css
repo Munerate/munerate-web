@@ -1,0 +1,587 @@
+/*
+  The live network panel. It sits on the plate (dark in both themes), so every
+  colour here comes from the plate tokens. The --flow-* properties are what the
+  canvas renderer reads (src/lib/flow/controller.ts, readPalette): tokens in
+  teal with a mint core, money in gold and nowhere else.
+*/
+
+.panel {
+  --flow-token: var(--teal);
+  --flow-core: var(--mint);
+  --flow-money: var(--gold);
+  --flow-other: var(--plate-ink-soft);
+  --flow-ink: var(--plate-ink);
+  --flow-ground: var(--plate-ground);
+  --flow-rule: var(--plate-rule);
+  /* The dark-ground error colour already used by form errors in site.css. */
+  --flow-bad: var(--plate-bad);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(17rem, 1fr);
+  grid-template-areas:
+    "stage agent"
+    "ledger ledger";
+  font-family: var(--font-sans);
+  color: var(--plate-ink);
+}
+
+.stage {
+  grid-area: stage;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--plate-rule);
+}
+
+.agent {
+  grid-area: agent;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.ledger {
+  grid-area: ledger;
+  min-width: 0;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border-top: 1px solid var(--plate-rule);
+}
+
+/* Head: the mode, and what the network is doing in one sentence ------- */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--plate-rule);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.3em 0.7em;
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--plate-ink-soft);
+  border: 1px solid var(--plate-rule);
+}
+
+.pill i {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+
+.pill[data-mode="live"] {
+  color: var(--mint);
+  border-color: color-mix(in oklab, var(--teal) 60%, var(--plate-ground));
+}
+
+.pill[data-mode="live"] i {
+  background: var(--teal);
+  border-color: var(--teal);
+  animation: beat 2.4s ease-in-out infinite;
+}
+
+/* Simulated is the loudest state on purpose: it must never be mistaken for live. */
+.pill[data-mode="simulated"] {
+  color: var(--plate-ground);
+  background: var(--plate-ink);
+  border-color: var(--plate-ink);
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.summary {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--plate-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The picture ----------------------------------------------------------- */
+
+.canvasWrap {
+  position: relative;
+  height: clamp(21rem, 34vw, 28rem);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.watermark {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--plate-ink-soft);
+  pointer-events: none;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-align: center;
+  background: color-mix(in oklab, var(--plate-ground) 97%, transparent);
+}
+
+.coverTitle {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.coverText {
+  margin: 0;
+  max-width: 34rem;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--plate-ink-soft);
+}
+
+/* Readout --------------------------------------------------------------- */
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--plate-rule);
+}
+
+.readout > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-6);
+  min-width: 0;
+}
+
+.readout > div + div {
+  border-left: 1px solid var(--plate-rule);
+  padding-left: var(--space-4);
+}
+
+.readout dt {
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--plate-ink-soft);
+}
+
+.readout dd {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.money dd {
+  color: var(--gold);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-3) var(--space-6);
+  list-style: none;
+  border-top: 1px solid var(--plate-rule);
+  font-size: 0.75rem;
+  color: var(--plate-ink-soft);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.legend i {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+}
+
+.dotToken {
+  background: var(--teal);
+}
+
+.dotMoney {
+  background: var(--gold);
+}
+
+.dotOther {
+  background: var(--plate-ink-soft);
+}
+
+/* The conversation ------------------------------------------------------ */
+
+.agentTitle {
+  margin: 0;
+}
+
+.log {
+  flex: 1;
+  min-height: 9rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-right: var(--space-2);
+  overscroll-behavior: contain;
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--plate-ink-soft);
+}
+
+.msg p {
+  margin: var(--space-1) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.who {
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--plate-ink-soft);
+}
+
+.msg[data-role="assistant"] .who {
+  color: var(--mint);
+}
+
+.msg[data-role="user"] p {
+  color: var(--plate-ink-soft);
+}
+
+.msg[data-role="note"] p {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--plate-ink-soft);
+  font-size: var(--fs-small);
+  color: var(--plate-ink-soft);
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: text-bottom;
+  background: var(--teal);
+  animation: beat 1s steps(2, start) infinite;
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--plate-ink);
+  background: transparent;
+  border: 1px solid var(--plate-rule);
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.input {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--space-3);
+  font: inherit;
+  font-size: 1rem; /* 16px: stops iOS zooming on focus */
+  color: var(--plate-ink);
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--plate-ink) 34%, var(--plate-ground));
+  border-radius: 0;
+}
+
+.input::placeholder {
+  color: var(--plate-ink-soft);
+  opacity: 1;
+}
+
+.input:focus {
+  outline: 2px solid var(--teal);
+  outline-offset: 0;
+  border-color: var(--teal);
+}
+
+.button,
+.buttonGhost {
+  min-height: 2.75rem;
+  padding: var(--space-3) var(--space-6);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.button {
+  color: var(--navy);
+  background: var(--teal);
+  border: 1px solid var(--teal);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
+.buttonGhost {
+  color: var(--plate-ink);
+  background: transparent;
+  border: 1px solid var(--plate-rule);
+}
+
+.buttonGhost:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+
+.button:disabled,
+.buttonGhost:disabled,
+.chip:disabled,
+.input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.notice {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--plate-ink-soft);
+}
+
+/* Finished calls -------------------------------------------------------- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--plate-ink-soft);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  text-align: left;
+  white-space: nowrap;
+  border-top: 1px solid var(--plate-rule);
+}
+
+.table th {
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--plate-ink-soft);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.usd {
+  color: var(--gold);
+}
+
+.table tr[data-bad] td {
+  color: var(--flow-bad);
+}
+
+.none {
+  color: var(--plate-ink-soft);
+  text-align: left !important;
+}
+
+.machines {
+  margin-top: var(--space-4);
+  font-size: 0.8rem;
+}
+
+.machines summary {
+  display: inline-block;
+  padding-block: var(--space-2);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--plate-ink-soft);
+  cursor: pointer;
+}
+
+.machines summary:hover {
+  color: var(--plate-ink);
+}
+
+.machines ul {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0 var(--space-6);
+}
+
+.machines li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--plate-rule);
+}
+
+.machines li span + span {
+  color: var(--plate-ink-soft);
+}
+
+.foot {
+  margin: var(--space-4) 0 0;
+  max-width: 78ch;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--plate-ink-soft);
+}
+
+/* Narrow: the picture, then the conversation, then the calls ------------ */
+
+@media (max-width: 900px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "stage"
+      "agent"
+      "ledger";
+  }
+
+  .stage {
+    border-right: 0;
+    border-bottom: 1px solid var(--plate-rule);
+  }
+
+  .log {
+    max-height: 16rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .head,
+  .legend {
+    padding-inline: var(--space-4);
+  }
+
+  .agent,
+  .ledger {
+    padding: var(--space-4);
+  }
+
+  .canvasWrap {
+    height: 25rem;
+  }
+
+  .readout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .readout > div {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .readout > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .readout > div:nth-child(n + 3) {
+    border-top: 1px solid var(--plate-rule);
+  }
+
+  /* The essentials stay: when, where, how much came back, how long, what it ran up. */
+  .wide {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding-right: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill[data-mode="live"] i,
+  .caret {
+    animation: none;
+  }
+}

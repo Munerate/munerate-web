@@ -1,0 +1,159 @@
+/* Private admin area. Plain and dense on purpose. Tokens only. */
+
+.shell {
+  min-height: 100svh;
+  background: var(--ground);
+  color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--gutter);
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.bar strong {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wordmark);
+  text-transform: none;
+  font-size: 1.1rem;
+}
+
+.bar a:hover {
+  color: var(--ink);
+}
+
+.bar form {
+  margin-left: auto;
+}
+
+.linkButton {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink);
+}
+
+.main {
+  padding: var(--space-8) var(--gutter) var(--space-16);
+  max-width: 72rem;
+}
+
+.main h1 {
+  margin: 0 0 var(--space-6);
+}
+
+.main h2 {
+  margin: var(--space-12) 0 var(--space-4);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-4);
+}
+
+.stat {
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+}
+
+.stat b {
+  display: block;
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat span {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.issueList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.warning {
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .error {
+  color: #ff9c94;
+}
+
+.json {
+  width: 100%;
+  min-height: 24rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.preview {
+  width: 100%;
+  height: 44rem;
+  border: 1px solid var(--rule-strong);
+  background: #fff;
+}
+
+.danger {
+  padding: var(--space-6);
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid #b3261e;
+  display: grid;
+  gap: var(--space-4);
+  max-width: 44rem;
+}
+
+.pre {
+  white-space: pre-wrap;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.login {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 16vh, 9rem) var(--gutter);
+}

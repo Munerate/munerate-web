@@ -1,0 +1,297 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  gap: clamp(var(--space-8), 5vw, var(--space-16));
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .root {
+    grid-template-columns: 1fr;
+  }
+}
+
+.figure {
+  min-width: 0;
+}
+
+.compact {
+  max-width: 26rem;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+/* The enclosure and the line Munerate sits below */
+
+.path {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 0.6;
+  stroke-dasharray: 1 3;
+}
+
+.divide {
+  stroke: var(--ink-soft);
+  stroke-width: 0.8;
+}
+
+.pathLabel {
+  font-size: 7.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--ink-soft);
+}
+
+/* Nodes: a double engraved frame */
+
+.box {
+  fill: var(--ground);
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+  transition: stroke 300ms var(--ease-out);
+}
+
+.boxInner {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 0.5;
+}
+
+.name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  fill: var(--ink-soft);
+  transition: fill 300ms var(--ease-out);
+}
+
+.noteText {
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  fill: var(--ink-faint);
+}
+
+.node[data-on] .box {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.node[data-on] .name {
+  fill: var(--ink);
+}
+
+.node[data-on] .noteText {
+  fill: var(--ink-soft);
+}
+
+.node[data-id="munerate"] .box {
+  stroke-dasharray: 4 2;
+}
+
+.node[data-id="munerate"][data-on] .box {
+  stroke: var(--teal);
+}
+
+/* Edges. Kind is carried by line style as well as colour:
+   money solid, work double-weight dashes, ownership thin, signals dotted. */
+
+.edge path {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+  opacity: 0.55;
+  transition:
+    stroke 300ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+
+.edge .tip {
+  fill: var(--ink-faint);
+  stroke: none;
+}
+
+.edge text {
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  fill: var(--ink-faint);
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.edge[data-kind="tie"] path {
+  stroke-width: 0.6;
+}
+
+.edge[data-kind="work"] path:not(.tip) {
+  stroke-dasharray: 6 3;
+}
+
+.edge[data-kind="signal"] path:not(.tip) {
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+}
+
+.edge[data-on] path {
+  opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.edge[data-on] .tip {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.edge[data-on] text {
+  fill: var(--ink);
+}
+
+.edge[data-on][data-kind="signal"] path:not(.tip) {
+  stroke: var(--teal);
+}
+
+.edge[data-on][data-kind="signal"] .tip {
+  fill: var(--teal);
+}
+
+.edge[data-on][data-kind="signal"] text {
+  fill: var(--accent-text);
+}
+
+.edge[data-on][data-kind="tie"] path {
+  stroke-width: 0.9;
+}
+
+/* Movement along the active edges: decoration only. Direction is already
+   given by the arrowheads and the step text. */
+.edge[data-flow][data-kind="money"] path:not(.tip) {
+  stroke-dasharray: 9 4;
+  animation: flow 900ms linear infinite;
+}
+
+.edge[data-flow][data-kind="work"] path:not(.tip),
+.edge[data-flow][data-kind="signal"] path:not(.tip) {
+  animation: flow-fine 900ms linear infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+
+@keyframes flow-fine {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+
+/* Steps */
+
+.side {
+  min-width: 0;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-3) var(--space-4) 0;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-left: 2px solid transparent;
+  padding-left: var(--space-3);
+  cursor: pointer;
+}
+
+.step:hover {
+  color: var(--ink);
+}
+
+.step[aria-current="step"] {
+  color: var(--ink);
+  border-left-color: var(--teal);
+  background: var(--surface);
+}
+
+.n {
+  padding-top: 0.25em;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  color: var(--accent-text);
+}
+
+.stepTitle {
+  display: block;
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: var(--lh-snug);
+  letter-spacing: -0.01em;
+}
+
+.stepText {
+  display: none;
+  margin-top: var(--space-2);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.step[aria-current="step"] .stepText {
+  display: block;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+
+.count {
+  margin-left: auto;
+  font-size: var(--fs-meta);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge path,
+  .box,
+  .name {
+    transition: none;
+  }
+
+  .edge[data-flow] path:not(.tip) {
+    animation: none !important;
+  }
+
+  .edge[data-flow][data-kind="money"] path:not(.tip) {
+    stroke-dasharray: none;
+  }
+}

@@ -1,0 +1,142 @@
+/**
+ * The facts the site is allowed to state, each with its source.
+ *
+ * Two readers:
+ *   1. People writing pages: copy must not go beyond this list.
+ *   2. The homepage agent: this list is its entire knowledge of Munerate.
+ *      It is told to answer from these lines only and to say "I don't know"
+ *      otherwise (src/lib/agent/prompt.ts).
+ *
+ * Adding a claim to a page means adding it here first, with a source.
+ */
+
+export const SOURCES = {
+  brief: "Founder brief, 2 December 2026",
+  podtorrent: "podtorrent.com, read 2 December 2026",
+  repo: "PodTorrent network source and documentation, read 2 December 2026",
+} as const;
+
+export interface Fact {
+  topic: "company" | "model" | "compute" | "inference" | "physical" | "data" | "security" | "money" | "research";
+  claim: string;
+  source: keyof typeof SOURCES;
+  /** A public link that backs the claim, where one exists. */
+  url?: string;
+}
+
+export const FACTS: readonly Fact[] = [
+  // Company and model
+  { topic: "company", claim: "Munerate's line is “Finance for intelligence”.", source: "brief" },
+  { topic: "company", claim: "Munerate is a financial rail. It is not a bank and not an insurer.", source: "brief" },
+  {
+    topic: "model",
+    claim:
+      "Munerate takes telemetry from machines (GPUs, data centres, robots) and turns it into data that lenders, insurers and investors can price.",
+    source: "brief",
+  },
+  { topic: "model", claim: "Munerate places the financing and instructs settlement.", source: "brief" },
+  { topic: "model", claim: "Munerate never lends, never insures and never owns the machines.", source: "brief" },
+  { topic: "money", claim: "Money sits with a third-party trustee, not with Munerate.", source: "brief" },
+  {
+    topic: "money",
+    claim:
+      "The parties in a financing are the capital provider, the machine owner, the machines, the owner's customer, a collection account and a trustee. Munerate verifies, places and instructs.",
+    source: "brief",
+  },
+  { topic: "company", claim: "Munerate has no crypto token and is not a crypto project.", source: "brief" },
+  {
+    topic: "company",
+    claim: "Munerate works across three asset classes: Compute, Inference Pools and Physical AI.",
+    source: "brief",
+  },
+
+  // Compute
+  {
+    topic: "compute",
+    claim:
+      "For GPU clusters and data centres, the work covers shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
+    source: "brief",
+  },
+  { topic: "compute", claim: "One data-centre financing is in discussion. It is not named.", source: "brief" },
+  { topic: "compute", claim: "Munerate will place capital with any facility that meets its qualifying criteria.", source: "brief" },
+
+  // Inference Pools / PodTorrent
+  { topic: "inference", claim: "PodTorrent is Munerate's open-source inference network.", source: "brief", url: "https://podtorrent.com" },
+  { topic: "inference", claim: "PodTorrent's line is “Local compute. Global inference.”", source: "podtorrent", url: "https://podtorrent.com" },
+  { topic: "inference", claim: "PodTorrent has no token. It is paid in dollars and is open source.", source: "brief", url: "https://podtorrent.com" },
+  {
+    topic: "inference",
+    claim:
+      "PodTorrent is an open network of independently owned machines serving open models. Operators run a node on any hardware and set their own price in US dollars. Buyers use one OpenAI-compatible API.",
+    source: "podtorrent",
+    url: "https://podtorrent.com",
+  },
+  {
+    topic: "inference",
+    claim:
+      "PodTorrent is in open alpha on a testnet: inference is real, balances are testnet balances, and payouts are not switched on yet.",
+    source: "podtorrent",
+    url: "https://podtorrent.com",
+  },
+  {
+    topic: "inference",
+    claim: "The software that runs on an operator's machine is published under the Apache-2.0 licence.",
+    source: "podtorrent",
+    url: "https://github.com/podtorrent",
+  },
+  {
+    topic: "inference",
+    claim: "The plan for Inference Pools runs in order: supply first, then paid demand, then financing of the machines.",
+    source: "brief",
+  },
+  {
+    topic: "inference",
+    claim:
+      "A PodTorrent receipt shows that both sides saw the same token counts. It does not prove the counts are right or that the node ran the model it claims.",
+    source: "podtorrent",
+    url: "https://docs.podtorrent.com/concepts/receipts-and-billing",
+  },
+  {
+    topic: "inference",
+    claim: "The network records counts, timings and money for each request. It does not store prompt or response content.",
+    source: "repo",
+  },
+
+  // Physical AI
+  {
+    topic: "physical",
+    claim: "For robots, Munerate builds a credit rating: a score from 300 to 850 derived from a robot's work records.",
+    source: "brief",
+  },
+  { topic: "physical", claim: "Robot risk is priced by zone for insurance.", source: "brief" },
+  { topic: "physical", claim: "Advances can be made against verified robot work.", source: "brief" },
+  { topic: "physical", claim: "The Physical AI work includes a factory twin for industrial robots. Its status has not been published.", source: "brief" },
+  {
+    topic: "physical",
+    claim: "Munerate showed a live robot demo at the Robots & Beers meetup in Hong Kong on 12 November 2026. It was a demo.",
+    source: "brief",
+  },
+
+  // Security
+  { topic: "security", claim: "Machine logs are signed and attested today.", source: "brief" },
+  {
+    topic: "security",
+    claim:
+      "In development in-house: hardware-backed privacy for machine data, built to hold up against quantum-era attacks. No further detail is public.",
+    source: "brief",
+  },
+
+  // Research
+  {
+    topic: "research",
+    claim:
+      "Compute Credit Watch is Munerate's recurring report on how listed neoclouds and hyperscalers finance their AI buildout. It uses public information only and is opinion, not advice.",
+    source: "brief",
+  },
+  {
+    topic: "research",
+    claim:
+      "Munerate's house view is sceptical of the centralised US AI buildout and holds that compute should be distributed. Munerate has a commercial interest in distributed compute.",
+    source: "brief",
+  },
+];
