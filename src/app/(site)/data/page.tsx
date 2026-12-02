@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/site/CtaBand";
 import { PageHero } from "@/components/site/PageHero";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = {
   title: "Data — munerate",
@@ -70,9 +69,6 @@ export default function Data() {
                 </tbody>
               </table>
             </div>
-            <p className="small muted" style={{ marginTop: "var(--space-6)" }}>
-              The field-by-field list for each asset class: <Todo id="telemetry-fields" />
-            </p>
           </div>
         </section>
 
@@ -91,10 +87,6 @@ export default function Data() {
                 On the inference network this is already how the public view works: machines appear under opaque
                 identifiers, operators are never named, and other people&apos;s traffic is visible only as a rounded
                 token count per machine.
-              </p>
-              <p>
-                The full access matrix by role (owner, lender, insurer, investor, trustee, public):{" "}
-                <Todo id="data-access" />
               </p>
             </div>
           </div>

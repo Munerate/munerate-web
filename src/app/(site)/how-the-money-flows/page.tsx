@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { MoneyFlow } from "@/components/moneyflow/MoneyFlow";
 import { CtaBand } from "@/components/site/CtaBand";
 import { PageHero } from "@/components/site/PageHero";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = {
   title: "How the money flows — munerate",
@@ -54,9 +53,6 @@ export default function HowTheMoneyFlows() {
                 </tbody>
               </table>
             </div>
-            <p className="small muted" style={{ marginTop: "var(--space-6)" }}>
-              How the trustee and collection account are arranged: <Todo id="trustee" />
-            </p>
           </div>
         </section>
 
@@ -81,18 +77,6 @@ export default function HowTheMoneyFlows() {
                 </ul>
               </div>
             </div>
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="wrap">
-            <div className="section__head">
-              <p className="eyebrow">Fees</p>
-              <h2 className="h2">What Munerate is paid</h2>
-            </div>
-            <p>
-              <Todo id="fees" />
-            </p>
           </div>
         </section>
 

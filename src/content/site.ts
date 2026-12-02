@@ -9,7 +9,6 @@ export const NAV = [
   { href: "/physical-ai", label: "Physical AI" },
   { href: "/data", label: "Data" },
   { href: "/research", label: "Research" },
-  { href: "/company", label: "Company" },
 ] as const;
 
 export const FOOTER = [
@@ -33,7 +32,6 @@ export const FOOTER = [
   {
     title: "Company",
     links: [
-      { href: "/company", label: "Company" },
       { href: "/access", label: "Contact" },
       { href: "/legal/disclaimer", label: "Disclaimer" },
       { href: "/legal/terms", label: "Terms" },

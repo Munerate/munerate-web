@@ -12,7 +12,6 @@ const PATHS = [
   "/research",
   "/research/method",
   "/research/corrections",
-  "/company",
   "/access",
   ...AUDIENCES.map((a) => `/access/${a.slug}`),
   "/legal/disclaimer",

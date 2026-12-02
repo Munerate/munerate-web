@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = {
   title: "Privacy and security — munerate",
@@ -31,9 +30,6 @@ export default function Security() {
               <p>
                 Machine logs are signed and attested. A signature ties a record to the machine that produced it;
                 attestation lets a third party check that the record has not been altered since.
-              </p>
-              <p>
-                How this is done in practice: <Todo id="attestation" />
               </p>
             </div>
           </div>

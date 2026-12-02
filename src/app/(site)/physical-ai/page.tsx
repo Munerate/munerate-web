@@ -4,7 +4,6 @@ import { FinancingSimulator } from "@/components/simulator/FinancingSimulator";
 import { CtaBand } from "@/components/site/CtaBand";
 import { PageHero } from "@/components/site/PageHero";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 import { SCORE_METHOD } from "@/lib/score";
 
 export const metadata: Metadata = {
@@ -42,7 +41,7 @@ export default function PhysicalAI() {
             <div style={{ marginTop: "var(--space-12)" }}>
               <h3 className="h3">How the score is built</h3>
               <p className="small muted" style={{ maxWidth: "var(--measure)" }}>
-                {SCORE_METHOD.summary} Awaiting <Todo id="score-method" />
+                {SCORE_METHOD.summary}
               </p>
               <div className="table-scroll">
                 <table className="kv">
@@ -82,9 +81,6 @@ export default function PhysicalAI() {
                   Where a robot works changes what can go wrong. Insurance risk is priced by the zone the robot is in,
                   from its own position record.
                 </p>
-                <p className="small">
-                  <Todo id="zone-pricing" />
-                </p>
               </li>
               <li className="card">
                 <Status kind="development" />
@@ -98,9 +94,6 @@ export default function PhysicalAI() {
                 <Status kind="development" />
                 <h3 className="h3">Factory twin for industrial robots</h3>
                 <p>The same record for a production line: a twin of the factory that a financier can inspect.</p>
-                <p className="small">
-                  <Todo id="factory-twin" />
-                </p>
               </li>
             </ul>
           </div>
@@ -113,14 +106,6 @@ export default function PhysicalAI() {
               <h2 className="h2">Robots &amp; Beers, Hong Kong, 12 November 2026</h2>
               <p className="lede">
                 We showed this working live on a robot at the Robots &amp; Beers meetup.
-              </p>
-            </div>
-            <div className="notice">
-              <p>
-                <Status kind="demo" />
-              </p>
-              <p>
-                <Todo id="demo-recording" />
               </p>
             </div>
           </div>

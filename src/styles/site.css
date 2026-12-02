@@ -592,25 +592,6 @@ a.card:hover {
   border-color: var(--teal);
 }
 
-/* Facts still to be supplied. Visible on purpose: see content/todos.ts. */
-.todo {
-  display: inline-block;
-  padding: 0.15em 0.55em;
-  font-size: 0.82em;
-  color: var(--ink-soft);
-  border: 1px dashed var(--rule-strong);
-  background: var(--surface);
-}
-
-.todo::before {
-  content: "To be supplied · ";
-  font-size: 0.82em;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
-
 /* Key / value tables ------------------------------------------------- */
 
 .kv {

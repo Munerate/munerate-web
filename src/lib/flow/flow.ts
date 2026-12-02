@@ -580,6 +580,8 @@ export function createFlow(o: FlowOptions): FlowView {
         if (!q.key || !r) continue;
         const ok = (r.status ?? 200) === 200;
         const ms = r.durationMs ?? (r.t1 ?? r.t0) - r.t0;
+        // A stream chunk can carry several tokens: settle the total on the network's final count.
+        totals.tokens += Math.max(0, r.tokens - q.tokens);
         q.tokens = r.tokens;
         q.status = r.status;
         keyFx.flying = Math.max(0, keyFx.flying - 1);

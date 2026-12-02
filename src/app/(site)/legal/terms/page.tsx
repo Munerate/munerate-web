@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { LegalDraft } from "@/components/site/LegalDraft";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = { title: "Terms — munerate" };
 
@@ -11,7 +10,7 @@ export default function Terms() {
       <h2 className="h3">1. These terms</h2>
       <p>
         These terms apply to your use of this website. By using it you agree to them. If you do not agree, please do
-        not use the website. The website is operated by: <Todo id="legal-entity" />
+        not use the website. The website is operated by Munerate.
       </p>
 
       <h2 className="h3">2. Information, not advice</h2>
@@ -67,12 +66,7 @@ export default function Terms() {
       <h2 className="h3">10. Changes</h2>
       <p>We may change these terms. The date at the top of the page shows when they last changed.</p>
 
-      <h2 className="h3">11. Governing law</h2>
-      <p>
-        <Todo id="governing-law" />
-      </p>
-
-      <h2 className="h3">12. Contact</h2>
+      <h2 className="h3">11. Contact</h2>
       <p>
         Use the <Link href="/access">contact forms</Link>. For a correction to research, use the{" "}
         <Link href="/research/corrections">corrections form</Link>.

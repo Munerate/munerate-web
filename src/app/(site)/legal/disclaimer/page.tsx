@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { LegalDraft } from "@/components/site/LegalDraft";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = { title: "Disclaimer — munerate" };
 
@@ -29,8 +28,7 @@ export default function Disclaimer() {
         capital and their own judgement.
       </p>
       <p>
-        This website does not state that Munerate holds any licence, registration or authorisation. Legal entity:{" "}
-        <Todo id="legal-entity" />
+        This website does not state that Munerate holds any licence, registration or authorisation.
       </p>
 
       <h2 className="h3">No returns are promised or implied</h2>

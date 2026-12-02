@@ -5,7 +5,6 @@ import { LatestIssue } from "@/components/research/LatestIssue";
 import { SubscribeForm } from "@/components/research/SubscribeForm";
 import styles from "@/components/research/research.module.css";
 import { PageHero } from "@/components/site/PageHero";
-import { Todo } from "@/components/site/Todo";
 import { publishedPages } from "@/lib/research/public";
 import { WATCHLIST } from "@/lib/research/watchlist";
 
@@ -122,9 +121,6 @@ export default async function Research() {
               <p className="lede">
                 A name on this list means one thing: it is a listed company whose public filings we read. Nothing else
                 is stated about any company until its page has been reviewed and published.
-              </p>
-              <p className="small muted" style={{ marginTop: "var(--space-4)" }}>
-                Coverage list: <Todo id="research-watchlist" />
               </p>
             </div>
             {(["Neocloud", "Hyperscaler"] as const).map((group) => (

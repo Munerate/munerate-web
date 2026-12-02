@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 import {
   DEFAULTS,
   UNIT_NOUN,
@@ -126,7 +125,7 @@ export function FinancingSimulator({ mode }: { mode: SimulatorMode }) {
               Reset
             </button>
             <p className="form__hint">
-              Starting values are round numbers, not terms: <Todo id="simulator-assumptions" />
+              Starting values are round numbers, not terms.
             </p>
           </div>
         </form>

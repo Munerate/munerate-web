@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/site/CtaBand";
 import { PageHero } from "@/components/site/PageHero";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 import { FinancingSimulator } from "@/components/simulator/FinancingSimulator";
 
 export const metadata: Metadata = {
@@ -82,12 +81,8 @@ export default function Compute() {
                 involved, and we will not until every party agrees to it.
               </p>
               <p>
-                We will place capital with any facility that qualifies. The test is the same for everyone, and it will
-                be published here.
-              </p>
-              <h3 className="h3">Qualifying criteria</h3>
-              <p>
-                <Todo id="compute-criteria" />
+                We will place capital with any facility that qualifies, and the test is the same for everyone. Tell
+                us what you run and we will tell you where it stands.
               </p>
             </div>
           </div>

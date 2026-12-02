@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { LegalDraft } from "@/components/site/LegalDraft";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = { title: "Privacy — munerate" };
 
@@ -10,7 +9,7 @@ export default function Privacy() {
     <LegalDraft title="Privacy notice" updated="2 December 2026">
       <h2 className="h3">Who is responsible</h2>
       <p>
-        The controller of personal data collected through this website: <Todo id="privacy-controller" />
+        Munerate is responsible for personal data collected through this website.
       </p>
 
       <h2 className="h3">What we collect, and why</h2>
@@ -74,10 +73,6 @@ export default function Privacy() {
         We use service providers to host the website, store submissions and send email. If spam protection by
         Cloudflare Turnstile is switched on, Cloudflare processes signals from your browser to tell people from bots.
         The agent&apos;s questions are processed by the independently owned machine that answers them.
-      </p>
-      <p>
-        The confirmed list of processors, where they are located and how long each kind of record is kept:{" "}
-        <Todo id="privacy-controller" />
       </p>
 
       <h2 className="h3">Your choices</h2>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FOOTER } from "@/content/site";
-import { Todo } from "./Todo";
 
 /**
  * The footer carries the standing disclaimer on every page. The legal-entity
@@ -41,9 +40,6 @@ export function SiteFooter() {
             development, in discussion or on the roadmap is not available today and may change or not happen.
             Illustrative figures are examples, not terms. See the <Link href="/legal/disclaimer">Disclaimer</Link>,{" "}
             <Link href="/legal/terms">Terms</Link> and <Link href="/legal/privacy">Privacy</Link> pages.
-          </p>
-          <p>
-            Legal entity: <Todo id="legal-entity" />
           </p>
         </div>
 

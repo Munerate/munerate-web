@@ -3,7 +3,6 @@ import LiveNetwork from "@/components/live/LiveNetwork";
 import { CtaBand } from "@/components/site/CtaBand";
 import { PageHero } from "@/components/site/PageHero";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 import { PODTORRENT_URL } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -68,7 +67,7 @@ export default function InferencePools() {
                   </h3>
                   <p>
                     Once machines have a paid record, that record is what a lender can price. This step follows the
-                    first two. <Todo id="inference-financing" />
+                    first two.
                   </p>
                 </div>
               </li>

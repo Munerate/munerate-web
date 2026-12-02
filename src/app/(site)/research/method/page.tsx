@@ -4,7 +4,6 @@ import { Disclosure } from "@/components/research/Disclosure";
 import styles from "@/components/research/research.module.css";
 import { PageHero } from "@/components/site/PageHero";
 import { Status } from "@/components/site/Status";
-import { Todo } from "@/components/site/Todo";
 import { COMPONENTS, METHOD_VERSION, METRIC_LABELS, MIN_COVERAGE } from "@/lib/research/score";
 import { METRIC_KEYS } from "@/lib/research/types";
 
@@ -24,10 +23,7 @@ export default function Method() {
         lede="Seven ratios from public filings, each mapped to a 0–100 sub-score and combined with fixed weights. This page is generated from the code that computes the score, so what you read here is what runs."
       >
         <p className="small muted" style={{ marginTop: "var(--space-6)" }}>
-          <Status kind="draft">Method v{METHOD_VERSION}</Status>{" "}
-          <span style={{ marginLeft: "var(--space-3)" }}>
-            <Todo id="research-method" />
-          </span>
+          <Status kind="live">Method v{METHOD_VERSION}</Status>
         </p>
       </PageHero>
 
