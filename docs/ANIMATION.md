@@ -130,6 +130,74 @@ Rules of thumb learned so far:
   the fix. Keep `pointer.radius` well under 0.45 — the Gaussian's reach is
   ~2× that in world units.
 
+## Poses, scroll and quiet zones (the field below the fold)
+
+The canvas is one fixed sheet behind the whole page. Three runtime controls
+make it worth looking at all the way down, and all three are periodic: no
+noise was added, parallel families survive.
+
+**Poses** (`pose.ts`, `field.setPose(pose, immediate?)`). A pose is a partial
+of band `centerY` / `height` / `tilt` / `opacity`, lattice `opacity`, the
+`clearing`, a `flow` phase offset and `wander`. Whatever a pose omits falls
+back to the instance's config. Each value rides a critically damped spring
+(`POSE_OMEGA`, about a second, no overshoot), so a pose change is the same
+sheet moving, never a cut. `band.tilt` is new shader behaviour: the sheaf's
+axis is `centerY + tilt·x`, shared by every strand.
+
+Presets (`POSES`): `cover` (the config itself: the landing), `quiet`, `calm`,
+`left`, `right`, `low`, `high`, `split` (the eye opened wide as a stage),
+`storm` (dense; not for behind body text).
+
+**Scroll** (`field.setScroll(y)`). Scroll in CSS px is converted to world
+units (one viewport = one world height) and followed by a spring
+(`SCROLL_OMEGA`) for inertia. It drives:
+
+- lattice phase, the same sign for both families. Because phase already
+  shears with y (`phaseShear`), this is a vertical shift of the moiré: the
+  paper travelling past the lathe. Gain: `scroll.lattice`.
+- band phase: strands run along the sheaf. Gain: `scroll.band`.
+- wander: the axis gains a slow S-curve whose phase slides with scroll, and
+  the centre and tilt roam on long sines, all scaled by the pose's `wander`.
+  At scroll 0 every roam term is 0, so the top of the page is exactly the
+  configured composition.
+- stretch: wave amplitude swells with scroll speed and settles
+  (`scroll.stretch`).
+
+**Quiet zones** (`field.setQuietZones(rects)`, up to `MAX_QUIET` = 6). Rounded
+rectangles in CSS px, converted to world units; inside one the band's alpha
+drops by `quiet.band` and the lattice's by `quiet.lattice`, feathered over
+`quiet.feather`. The strands are not displaced: the sheaf passes *behind*
+the text. Evaluated per vertex, only when a zone exists.
+
+**The component** (`GuillocheField.tsx`) directs these from markup:
+
+| Attribute | On | Effect |
+|---|---|---|
+| `data-field-pose="quiet"` or JSON | a section | pose while that section holds the viewport centre |
+| `data-field-quiet` | a text block | the ink thins behind it |
+
+Layout is read once per resize (document-space boxes are cached, a
+`ResizeObserver` on `<body>` catches late content); a scroll frame is
+arithmetic only. Under reduced motion there is no flow and no easing: the
+still frame is redrawn only so pose and zones stay locked to the content.
+
+| Want to change…                      | Touch                                      |
+|--------------------------------------|--------------------------------------------|
+| How far the moiré travels per screen | `scroll.lattice`                           |
+| How fast strands run when scrolling  | `scroll.band`                              |
+| How much the sheaf roams             | pose `wander` (default `scroll.wander`)    |
+| The swell on a fast scroll           | `scroll.stretch`                           |
+| How hard text mutes the ink          | `quiet.band`, `quiet.lattice`, `quiet.feather` |
+| Pose easing time                     | `POSE_OMEGA` in `index.ts`                 |
+| A section's composition              | a preset in `POSES`, or JSON in the attribute |
+
+Prototype: the page is now tall, one screen per preset. `?pose=left` pins a
+pose, `?y=1800` starts scrolled, `?tall=0` restores the single landing
+screen. `node scripts/shot.mjs http://proto.local/prototype/?ui=0 out.png
+1440 900 3000 1800` needs no server (the script answers that host from
+`prototype/` only) and performs a real smooth scroll before the frame.
+
+
 ## Runtime (`index.ts`)
 
 - `createGuillocheField(canvas, overrides)` →

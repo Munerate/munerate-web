@@ -81,6 +81,19 @@ docs/                   BRIEF (field taste), SITE (site brief + operations), ANI
   Do not add Three.js, GSAP, Framer Motion, Tailwind or a CSS-in-JS library
   without a stated reason in the PR. The bar is "cannot be done cleanly
   without it".
+- **Three.js is earned, for the machines only.** `src/lib/machines` renders
+  the 3D engraved machines (hidden-line, hatched) and is lazy-loaded per
+  stage. Everything else stays dependency-free; the field is still raw WebGL2.
+- **The plate language.** The site is an interpretation of the founder deck
+  "Financing the Robot Revolution" in the brand's ink: a cover that is the
+  original landing (wordmark, tagline, field — nothing else), then numbered
+  plates with banner ribbons (`.banner`, `.kicker`), framed instruments
+  (`.frame`), engraved plates traced from the deck (`<Plate name>`; rebuilt
+  by `scripts/plates.py` into `public/plates/`) and 3D machines
+  (`<MachineStage scene>`). One `<GuillocheField />` per page runs behind
+  every section: sections declare `data-field-pose`, text blocks declare
+  `data-field-quiet` so the band thins behind them. Never put a solid ground
+  behind a whole section.
 - **Tokens, not literals.** Colours and type sizes come from
   `src/styles/tokens.css`. The engine mirrors the palette in
   `src/lib/guilloche/config.ts`; if you change one, change the other.

@@ -22,6 +22,7 @@ export default async function Research() {
   return (
     <>
       <PageHero
+        plate="watchers"
         eyebrow="Research"
         title="Compute Credit Watch"
         lede="A recurring report on how listed neoclouds and hyperscalers finance their AI buildout: the debt, when it falls due, who the customers are, and how long the chips are assumed to last. Public information only, every claim cited."
@@ -115,7 +116,7 @@ export default async function Research() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Coverage</p>
               <h2 className="h2">Listed companies we read</h2>
               <p className="lede">

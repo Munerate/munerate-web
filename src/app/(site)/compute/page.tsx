@@ -34,6 +34,9 @@ export default function Compute() {
   return (
     <>
       <PageHero
+        scene="datahall"
+        sceneLabel="A row of GPU racks receding down a data hall, drawn as an engraving"
+        plate="herald"
         eyebrow="Asset class · Compute"
         title="Financing and insurance for GPU clusters and data centres"
         lede="A cluster is a machine that earns under contract and wears out on a schedule nobody agrees on. We make both visible to the people who finance and insure it."
@@ -46,7 +49,7 @@ export default function Compute() {
       <div className="page-body">
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">What the work covers</p>
               <h2 className="h2">Four things, one record underneath them</h2>
             </div>
@@ -71,7 +74,7 @@ export default function Compute() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Where this stands</p>
               <h2 className="h2">One financing in discussion. No facility is named.</h2>
             </div>
@@ -90,7 +93,7 @@ export default function Compute() {
 
         <section className="section" id="simulator">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Financing simulator</p>
               <h2 className="h2">Enter a cluster, see the shape of a facility</h2>
               <p className="lede">

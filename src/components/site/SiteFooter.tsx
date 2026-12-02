@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Plate } from "@/components/plates/Plate";
 import { FOOTER } from "@/content/site";
 
 /**
@@ -10,6 +11,10 @@ import { FOOTER } from "@/content/site";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <div className="site-footer__frieze" aria-hidden="true">
+        <Plate name="skyline" />
+        <Plate name="works" />
+      </div>
       <div className="wrap">
         <div className="site-footer__grid">
           <div className="site-footer__col">

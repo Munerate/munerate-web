@@ -14,10 +14,11 @@ export const SOURCES = {
   brief: "Founder brief, 2 December 2026",
   podtorrent: "podtorrent.com, read 2 December 2026",
   repo: "PodTorrent network source and documentation, read 2 December 2026",
+  deck: "Founder deck, “Financing the Robot Revolution”, 2026",
 } as const;
 
 export interface Fact {
-  topic: "company" | "model" | "compute" | "inference" | "physical" | "data" | "security" | "money" | "research";
+  topic: "history" | "company" | "model" | "compute" | "inference" | "physical" | "data" | "security" | "money" | "research";
   claim: string;
   source: keyof typeof SOURCES;
   /** A public link that backs the claim, where one exists. */
@@ -25,6 +26,36 @@ export interface Fact {
 }
 
 export const FACTS: readonly Fact[] = [
+  // History: credit came first, insurance followed
+  {
+    topic: "history",
+    claim:
+      "In Babylon a farmer could skip a year's interest if storms ruined the harvest, and in Athens sea loans were repaid only if the ship came home: early credit carried the risk inside it.",
+    source: "deck",
+  },
+  {
+    topic: "history",
+    claim: "In 1347 in Genoa a merchant insured a voyage to Majorca: cover became a contract of its own.",
+    source: "deck",
+  },
+  {
+    topic: "history",
+    claim:
+      "Between 1654 and 1693 Pascal and Fermat solved a gambler's puzzle and Graunt and Halley turned death records into life tables: risk could be calculated.",
+    source: "deck",
+  },
+  {
+    topic: "history",
+    claim:
+      "From the 1680s adventurers in London's coffee houses backed voyages and traded shares at Jonathan's, and underwriters insured them at Lloyd's.",
+    source: "deck",
+  },
+  {
+    topic: "history",
+    claim: "The same split holds today: capital funds the fleet, insurance protects it, and data prices the risk.",
+    source: "deck",
+  },
+
   // Company and model
   { topic: "company", claim: "Munerate's line is “Finance for intelligence”.", source: "brief" },
   { topic: "company", claim: "Munerate is a financial rail. It is not a bank and not an insurer.", source: "brief" },

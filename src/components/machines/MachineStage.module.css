@@ -1,0 +1,34 @@
+/* A machine stage: a transparent canvas the page's field shows through. */
+
+/* :where() keeps this at zero specificity, so a class passed by the page
+   (which sets its own aspect-ratio) always wins. */
+:where(.stage) {
+  aspect-ratio: 4 / 3;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  /* The engraving cuts in once its first frame is ready. */
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+
+.stage[data-ready] {
+  opacity: 1;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
+  }
+}

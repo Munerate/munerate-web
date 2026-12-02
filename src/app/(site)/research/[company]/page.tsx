@@ -81,7 +81,7 @@ export default async function CompanyPage({ params }: Params) {
       <div className="page-body">
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Summary</p>
               <h2 className="h2">How the buildout is financed</h2>
             </div>
@@ -91,7 +91,7 @@ export default async function CompanyPage({ params }: Params) {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Score</p>
               <h2 className="h2">Munerate score and its inputs</h2>
             </div>
@@ -124,7 +124,7 @@ export default async function CompanyPage({ params }: Params) {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Debt stack</p>
               <h2 className="h2">What is owed, on what terms</h2>
             </div>
@@ -201,7 +201,7 @@ export default async function CompanyPage({ params }: Params) {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Published ratings</p>
               <h2 className="h2">Beside the score</h2>
               <p className="lede">

@@ -819,3 +819,354 @@ textarea.form__input {
     display: none !important;
   }
 }
+
+/* ===================================================================
+   The plates — the machine-age engraving language (docs/SITE.md).
+   Banner ribbons, framed plates and speed-line hatching, taken from the
+   founder deck and redrawn in the brand's ink. The field runs behind
+   every section; text sits on it directly, inside quiet zones the field
+   thins itself around ([data-field-quiet]).
+   =================================================================== */
+
+/* The page body no longer hides the field. */
+.page-body {
+  background: transparent;
+  border-top: 0;
+}
+
+.section + .section {
+  border-top: 0;
+}
+
+/* Text set straight onto the engraving keeps a halo of ground colour. */
+.on-field {
+  text-shadow:
+    0 0 0.3em var(--ground),
+    0 0 0.7em var(--ground),
+    0 0 1.3em var(--ground);
+}
+
+.on-field .btn,
+.on-field .card,
+.on-field .status,
+.on-field .banner,
+.on-field .form,
+.on-field .notice,
+.on-field .plate,
+.on-field table {
+  text-shadow: none;
+}
+
+/* A sheet of the note's own paper for long-form reading. */
+.sheet {
+  background: color-mix(in oklab, var(--ground) 93%, transparent);
+  border: 1px solid var(--rule);
+  outline: 1px solid var(--rule);
+  outline-offset: 4px;
+  padding: clamp(var(--space-6), 4vw, var(--space-12));
+}
+
+/* The banner: a slab of ink leaning forward, lettered in ground colour. */
+.banner {
+  --lean: -9deg;
+  display: inline-block;
+  margin: 0;
+  padding: 0.16em 0.7em 0.2em 0.5em;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+  font-size: var(--fs-h1);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  transform: skewX(var(--lean));
+  transform-origin: left bottom;
+  text-wrap: balance;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.banner > span {
+  display: inline-block;
+  transform: skewX(calc(var(--lean) * -0.55));
+}
+
+.banner--sm {
+  font-size: var(--fs-h2);
+}
+
+.banner--xl {
+  font-size: var(--fs-display);
+}
+
+.banner--accent {
+  background: var(--teal);
+  color: var(--navy);
+}
+
+/* The small label over a banner, trailing speed lines to the right. */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.kicker::after {
+  content: "";
+  flex: 0 1 9rem;
+  height: 0.62em;
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 0.31em);
+  mask-image: linear-gradient(to right, #000, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000, transparent);
+}
+
+.kicker b {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+/* A framed plate: double rule, as on a certificate. */
+.frame {
+  position: relative;
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 5px;
+  background: color-mix(in oklab, var(--ground) 90%, transparent);
+}
+
+.frame--bare {
+  background: transparent;
+}
+
+/* Hatch fills: the engraver's shade, for dividers and empty corners. */
+.hatch {
+  background: repeating-linear-gradient(-52deg, var(--ink) 0 1px, transparent 1px 6px);
+  opacity: 0.22;
+}
+
+.rays {
+  background: repeating-conic-gradient(from 0deg at 50% 100%, var(--ink) 0deg 0.4deg, transparent 0.4deg 2.6deg);
+  mask-image: radial-gradient(farthest-side at 50% 100%, #000 10%, transparent 100%);
+  -webkit-mask-image: radial-gradient(farthest-side at 50% 100%, #000 10%, transparent 100%);
+  opacity: 0.14;
+}
+
+/* A plate section: one screen-tall composition of text, art and machine. */
+.plate-section {
+  position: relative;
+  min-height: 92svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* art wider than the page must not widen the text */
+  align-items: center;
+  padding-block: clamp(var(--space-16), 12vh, 9rem);
+  overflow: clip;
+}
+
+.plate-section__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(var(--space-8), 5vw, var(--space-16));
+  align-items: center;
+}
+
+.plate-section__grid--wide-art {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+
+.plate-section__grid--flip > :first-child {
+  order: 2;
+}
+
+.plate-section__text {
+  position: relative;
+  z-index: 2;
+  max-width: 38rem;
+}
+
+.plate-section__text .lede {
+  color: var(--ink);
+}
+
+.plate-section__art {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+/* Art that bleeds off the page edge behind the text. */
+.plate-bleed {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.plate-no {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* A strip of engraving across the full width: skylines, convoys, works. */
+.frieze {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-8);
+  pointer-events: none;
+  border-bottom: 3px double var(--ink);
+}
+
+.frieze > * {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 860px) {
+  .plate-section {
+    min-height: 0;
+  }
+
+  .plate-section__grid,
+  .plate-section__grid--wide-art {
+    grid-template-columns: 1fr;
+  }
+
+  .plate-section__grid--flip > :first-child {
+    order: 0;
+  }
+
+  .banner,
+  .section__head .h2 {
+    --lean: -6deg;
+    max-width: calc(100% - 0.6rem);
+    font-size: clamp(1.45rem, 7.2vw, 2.4rem);
+    overflow-wrap: anywhere;
+  }
+
+  .section__head .h2 {
+    transform: skewX(-6deg);
+  }
+
+  .banner--xl {
+    font-size: clamp(1.7rem, 8.6vw, 3rem);
+  }
+}
+
+/* The cover hides the header until the reader starts down the page. */
+.site:has(.cover) .site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  opacity: 0;
+  transform: translateY(-100%);
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
+}
+
+:root[data-scrolled] .site:has(.cover) .site-header,
+.site:has(.cover) .site-header:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+.cover {
+  min-height: 100svh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site:has(.cover) .site-header {
+    transition: none;
+  }
+}
+
+/* Inner pages inherit the plate language without new markup: section heads
+   become kicker + banner, and running text keeps its halo on the field. */
+.page-body .section {
+  text-shadow:
+    0 0 0.3em var(--ground),
+    0 0 0.7em var(--ground),
+    0 0 1.3em var(--ground);
+}
+
+.page-body .section :is(.btn, .card, .status, .form, .notice, .plate, .sheet, .frame, table, .section__head .h2) {
+  text-shadow: none;
+}
+
+.section__head .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.section__head .eyebrow::after {
+  content: "";
+  flex: 0 1 9rem;
+  height: 0.62em;
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 0.31em);
+  mask-image: linear-gradient(to right, #000, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000, transparent);
+}
+
+.section__head .h2 {
+  display: inline-block;
+  padding: 0.18em 0.7em 0.22em 0.5em;
+  background: var(--ink);
+  color: var(--ground);
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 1.06;
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+}
+
+.section__head .lede {
+  color: var(--ink);
+}
+
+/* Tables and step lists sit on a sheet so rows stay readable on the field. */
+.page-body .table-scroll,
+.page-body .steps,
+.page-body .prose {
+  background: color-mix(in oklab, var(--ground) 90%, transparent);
+  box-shadow: 0 0 0 var(--space-4) color-mix(in oklab, var(--ground) 90%, transparent);
+}
+
+.site-footer {
+  position: relative;
+}
+
+.site-footer__frieze {
+  position: absolute;
+  inset: auto 0 100% 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  border-bottom: 3px double var(--ink);
+}
+
+.site-footer__frieze > :first-child {
+  width: min(40vw, 30rem);
+}
+
+.site-footer__frieze > :last-child {
+  width: min(46vw, 36rem);
+}
+
+/* Instruments keep their own ground: no paper sheets inside a plate. */
+.plate .table-scroll,
+.plate .steps,
+.plate .prose {
+  background: none;
+  box-shadow: none;
+}

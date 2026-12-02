@@ -15,6 +15,7 @@
 
 import { type GuillocheConfig, type GuillocheOverrides, resolveConfig } from "./config";
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shaders";
+import { MAX_QUIET, POSE_KEYS, basePose, resolvePose, type FieldPose, type QuietRect } from "./pose";
 
 export type { GuillocheConfig, GuillocheOverrides } from "./config";
 export {
@@ -25,6 +26,8 @@ export {
   palette,
   resolveConfig,
 } from "./config";
+export { MAX_QUIET, POSES, parsePose } from "./pose";
+export type { FieldPose, PoseName, QuietRect } from "./pose";
 
 export interface GuillocheField {
   /** Stop rendering and release GPU resources. */
@@ -41,6 +44,21 @@ export interface GuillocheField {
    * stroke-layer opacities — thin light lines on a dark ground need more.
    */
   setPalette(colors: GuillocheConfig["colors"], opacityScale?: number): void;
+  /**
+   * Ease to a pose (see pose.ts). Fields the pose leaves out return to this
+   * instance's own config. `immediate` (and motion 0) jumps without easing.
+   */
+  setPose(pose: FieldPose | null, immediate?: boolean): void;
+  /**
+   * Page scroll in CSS px (and optionally its velocity in px/s). The
+   * engraving travels with it: phase advances, the sheaf wanders.
+   */
+  setScroll(y: number, velocity?: number): void;
+  /**
+   * Text blocks to thin the ink behind, in CSS px relative to the canvas.
+   * At most MAX_QUIET are used. Pass [] to clear.
+   */
+  setQuietZones(rects: readonly QuietRect[]): void;
   /** Force a redraw (used when motion is 0). */
   render(): void;
   readonly config: GuillocheConfig;
@@ -215,6 +233,12 @@ export function createGuillocheField(
     bandStrands: u("uBandStrands"),
     bandCenterY: u("uBandCenterY"),
     bandHeight: u("uBandHeight"),
+    bandTilt: u("uBandTilt"),
+    flow: u("uFlow"),
+    wander: u("uWander"),
+    quiet: u("uQuiet"),
+    quietCount: u("uQuietCount"),
+    quietFx: u("uQuietFx"),
     bandFreq: u("uBandFreq"),
     bandDepth: u("uBandDepth"),
     bandCrawl: u("uBandCrawl"),
@@ -305,6 +329,8 @@ export function createGuillocheField(
     cfg.pointer.wind,
     cfg.pointer.pitch,
   );
+  gl.uniform3f(U.quietFx, cfg.quiet.band, cfg.quiet.lattice, cfg.quiet.feather);
+  gl.uniform1i(U.quietCount, 0);
   gl.uniform1f(U.introStagger, cfg.intro.stagger);
   gl.uniform1f(U.nodeSize, cfg.nodes.size);
   gl.uniform3fv(U.teal, cfg.colors.teal);
@@ -354,6 +380,26 @@ export function createGuillocheField(
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, strength: 0, target: 0 };
 
+  // ---- pose: current, velocity, target — one critically damped spring each
+  const N = POSE_KEYS.length;
+  const poseBase = basePose(cfg);
+  const poseNow = Float32Array.from(poseBase);
+  const poseVel = new Float32Array(N);
+  let poseTarget: Float32Array = Float32Array.from(poseBase);
+  const POSE_OMEGA = 4.2; // rad/s: settles in about a second, no overshoot
+  let opacityScale = 1;
+
+  // ---- scroll: the sheet follows the page with a little inertia
+  const scroll = { target: 0, now: 0, vel: 0, stretch: 0, primed: false };
+  const SCROLL_OMEGA = 11;
+  let cssWidth = 1;
+  let cssHeight = 1;
+
+  // ---- quiet zones (world units), uploaded when they change
+  const quietData = new Float32Array(MAX_QUIET * 4);
+  let quietCount = 0;
+  let quietDirty = false;
+
   let worldHalfWidth = cfg.worldHalfWidth;
 
   // Portrait viewports zoom in so the composition still fills the frame.
@@ -364,6 +410,8 @@ export function createGuillocheField(
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, cfg.maxDpr);
     const rect = canvas.getBoundingClientRect();
+    cssWidth = Math.max(1, rect.width);
+    cssHeight = Math.max(1, rect.height);
     width = Math.max(1, Math.round(rect.width * dpr));
     height = Math.max(1, Math.round(rect.height * dpr));
     if (canvas.width !== width || canvas.height !== height) {
@@ -409,6 +457,34 @@ export function createGuillocheField(
     const r = 1 - (1 - reveal) ** 3; // ease-out: fast start, gentle settle
     gl.uniform1f(U.reveal, r);
     gl.uniform1f(U.focus, focusCurrent);
+
+    // pose + scroll → uniforms. World height is what one viewport of scroll is
+    // worth, so the phase gains mean the same thing on every screen.
+    const halfH = worldHalfWidth / (width / height);
+    const sWorld = (scroll.now / cssHeight) * 2 * halfH;
+    const wander = poseNow[12]!;
+    const roamY = wander * 0.42 * halfH * Math.sin(sWorld * 0.31);
+    const roamTilt = wander * 0.14 * Math.sin(sWorld * 0.19);
+    gl.uniform1f(U.bandCenterY, poseNow[0]! + roamY);
+    gl.uniform1f(U.bandHeight, poseNow[1]!);
+    gl.uniform1f(U.bandTilt, poseNow[2]! + roamTilt);
+    gl.uniform1f(U.bandOpacity, poseNow[3]! * opacityScale);
+    gl.uniform1f(U.latOpacity, poseNow[4]! * opacityScale);
+    gl.uniform4f(U.clearing, poseNow[5]!, poseNow[6]!, poseNow[7]!, poseNow[8]!);
+    gl.uniform2f(U.clearingFx, poseNow[9]!, poseNow[10]!);
+    const flow = poseNow[11]!;
+    gl.uniform3f(
+      U.flow,
+      sWorld * cfg.scroll.lattice * cfg.lattice.phaseShear + flow,
+      sWorld * cfg.scroll.band + flow,
+      scroll.stretch * cfg.scroll.stretch,
+    );
+    gl.uniform3f(U.wander, wander * 0.3, sWorld * 0.55 + flow, 0.8);
+    if (quietDirty) {
+      gl.uniform4fv(U.quiet, quietData);
+      gl.uniform1i(U.quietCount, quietCount);
+      quietDirty = false;
+    }
     gl.uniform2f(U.pointer, pointer.x, pointer.y);
     gl.uniform1f(U.pointerStrength, pointer.strength);
 
@@ -459,6 +535,23 @@ export function createGuillocheField(
     if (reveal < 1) reveal = Math.min(1, reveal + dt / cfg.intro.duration);
     focusCurrent += (focus * motionCurrent - focusCurrent) * Math.min(1, dt * 5);
 
+    // pose springs (critically damped): x'' = -w²(x - target) - 2w·x'
+    let poseMoving = false;
+    for (let i = 0; i < N; i++) {
+      const d = poseNow[i]! - poseTarget[i]!;
+      poseVel[i] = poseVel[i]! + (-POSE_OMEGA * POSE_OMEGA * d - 2 * POSE_OMEGA * poseVel[i]!) * dt;
+      poseNow[i] = poseNow[i]! + poseVel[i]! * dt;
+      if (Math.abs(d) > 1e-4 || Math.abs(poseVel[i]!) > 1e-4) poseMoving = true;
+    }
+
+    // scroll spring, plus a stretch that follows speed and settles
+    const sd = scroll.now - scroll.target;
+    scroll.vel += (-SCROLL_OMEGA * SCROLL_OMEGA * sd - 2 * SCROLL_OMEGA * scroll.vel) * dt;
+    scroll.now += scroll.vel * dt;
+    const speed = Math.min(1, Math.abs(scroll.vel) / (cssHeight * 2.5)); // 2.5 screens/s = full
+    scroll.stretch += (speed * motionCurrent - scroll.stretch) * Math.min(1, dt * 5);
+    const scrollMoving = Math.abs(sd) > 0.25 || Math.abs(scroll.vel) > 0.5 || scroll.stretch > 0.002;
+
     const k = Math.min(1, dt * 6);
     pointer.x += (pointer.tx - pointer.x) * k;
     pointer.y += (pointer.ty - pointer.y) * k;
@@ -467,7 +560,8 @@ export function createGuillocheField(
 
     draw();
 
-    const idle = motionCurrent < 0.001 && pointer.strength < 0.001;
+    const idle =
+      motionCurrent < 0.001 && pointer.strength < 0.001 && !poseMoving && !scrollMoving;
     if (visible && !idle) schedule();
   }
 
@@ -501,17 +595,56 @@ export function createGuillocheField(
       focus = Math.max(0, Math.min(1, f));
       schedule();
     },
-    setPalette(colors, opacityScale = 1) {
+    setPalette(colors, scale = 1) {
       gl.uniform3fv(U.teal, colors.teal);
       gl.uniform3fv(U.mint, colors.mint);
       gl.uniform3fv(U.navy, colors.navy);
       gl.uniform3fv(U.grainColor, colors.grain);
-      gl.uniform1f(U.latOpacity, cfg.lattice.opacity * opacityScale);
-      gl.uniform1f(U.bandOpacity, cfg.band.opacity * opacityScale);
-      gl.uniform1f(U.roseOpacity, cfg.rosette.opacity * opacityScale);
+      opacityScale = scale; // lattice and band opacity are pose-driven: applied in draw()
+      gl.uniform1f(U.roseOpacity, cfg.rosette.opacity * scale);
       const [r, g, b] = colors.ground;
       gl.clearColor(r, g, b, 1);
       draw();
+      schedule();
+    },
+    setPose(pose, immediate = false) {
+      poseTarget = pose ? resolvePose(poseBase, pose) : Float32Array.from(poseBase);
+      if (immediate || motion === 0) {
+        poseNow.set(poseTarget);
+        poseVel.fill(0);
+        draw();
+      }
+      schedule();
+    },
+    setScroll(y, velocity) {
+      scroll.target = y;
+      if (!scroll.primed || motion === 0) {
+        // first reading (or a still field): no sweep from 0, just be there
+        scroll.primed = true;
+        scroll.now = y;
+        scroll.vel = 0;
+        if (motion === 0) draw();
+      } else if (typeof velocity === "number" && Math.abs(scroll.vel) < 1) {
+        scroll.vel = velocity * 0.25; // a nudge so the first frame already leans
+      }
+      schedule();
+    },
+    setQuietZones(rects) {
+      const aspect = width / height;
+      const n = Math.min(rects.length, MAX_QUIET);
+      for (let i = 0; i < n; i++) {
+        const r = rects[i]!;
+        const hx = (r.width / cssWidth) * worldHalfWidth;
+        const hy = ((r.height / cssHeight) * worldHalfWidth) / aspect;
+        quietData[i * 4] = ((r.x + r.width / 2) / cssWidth) * 2 * worldHalfWidth - worldHalfWidth;
+        quietData[i * 4 + 1] = (1 - ((r.y + r.height / 2) / cssHeight) * 2) * (worldHalfWidth / aspect);
+        quietData[i * 4 + 2] = hx;
+        quietData[i * 4 + 3] = hy;
+      }
+      if (n === 0 && quietCount === 0) return;
+      quietCount = n;
+      quietDirty = true;
+      if (motion === 0) draw();
       schedule();
     },
     render() {

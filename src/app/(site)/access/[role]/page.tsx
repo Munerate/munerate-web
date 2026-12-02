@@ -22,7 +22,8 @@ export default async function AccessPage({ params }: { params: Params }) {
 
   return (
     <>
-      <PageHero eyebrow={audience.who} title={audience.title} lede={audience.intro} />
+      <PageHero plate="works"
+        eyebrow={audience.who} title={audience.title} lede={audience.intro} />
       <div className="page-body">
         <section className="section">
           <div className="wrap">

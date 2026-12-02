@@ -16,6 +16,9 @@ export default function PhysicalAI() {
   return (
     <>
       <PageHero
+        scene="fleet"
+        sceneLabel="A humanoid, a quadruped, robot arms and drones at work, drawn as an engraving"
+        plate="sentinel"
         eyebrow="Asset class · Physical AI"
         title="A robot's work record is a credit file"
         lede="A robot that works leaves a record: what it did, where, and what went wrong. We turn that record into a score a lender can read and a risk an insurer can price."
@@ -28,7 +31,7 @@ export default function PhysicalAI() {
       <div className="page-body">
         <section className="section" id="score">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Robot credit rating</p>
               <h2 className="h2">300 to 850, from work records</h2>
               <p className="lede">
@@ -69,7 +72,7 @@ export default function PhysicalAI() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">What the record is used for</p>
               <h2 className="h2">Insurance, advances and the factory floor</h2>
             </div>
@@ -101,7 +104,7 @@ export default function PhysicalAI() {
 
         <section className="section" id="demo">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Demo</p>
               <h2 className="h2">Robots &amp; Beers, Hong Kong, 12 November 2026</h2>
               <p className="lede">
@@ -113,7 +116,7 @@ export default function PhysicalAI() {
 
         <section className="section" id="simulator">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Financing simulator</p>
               <h2 className="h2">Enter a fleet, see the shape of a facility</h2>
               <p className="lede">

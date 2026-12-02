@@ -30,7 +30,7 @@ export const FOOTER = [
     ],
   },
   {
-    title: "Company",
+    title: "Contact and legal",
     links: [
       { href: "/access", label: "Contact" },
       { href: "/legal/disclaimer", label: "Disclaimer" },

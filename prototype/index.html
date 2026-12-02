@@ -32,7 +32,7 @@
     html,
     body {
       margin: 0;
-      height: 100%;
+      min-height: 100%;
       background: var(--cream);
       color: var(--navy);
       font-family: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -89,6 +89,42 @@
       color: var(--ink-soft);
     }
 
+    /* The tall test page: one screen per pose, with a text block that claims quiet. */
+    .screen {
+      position: relative;
+      z-index: 1;
+      min-height: 100svh;
+      display: grid;
+      align-content: center;
+      padding: clamp(1.25rem, 6vw, 6rem);
+    }
+
+    .screen--right { justify-items: end; }
+
+    .copy {
+      max-width: 34rem;
+    }
+
+    .copy h2 {
+      margin: 0 0 1rem;
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      letter-spacing: -.025em;
+      line-height: 1.12;
+    }
+
+    .copy p {
+      margin: 0 0 .9rem;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+    }
+
+    .copy .tag {
+      font: 11px/1.4 ui-monospace, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
     .controls {
       position: fixed;
       right: 1rem;
@@ -119,7 +155,7 @@
 <body>
   <canvas class="field" id="field"></canvas>
 
-  <main class="landing">
+  <main class="landing" data-field-pose="cover">
     <header class="meta"><span>munerate</span><span>AI's Financial Core</span>
     </header>
     <section class="hero">
@@ -129,6 +165,66 @@
     <footer class="meta"><span>© 2026 munerate</span><span>prototype</span></footer>
   </main>
 
+  <section class="screen" data-field-pose="quiet">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="quiet"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+  <section class="screen screen--right" data-field-pose="left">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="left"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+  <section class="screen" data-field-pose="right">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="right"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+  <section class="screen" data-field-pose="split">
+    
+  </section>
+  <section class="screen" data-field-pose="low">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="low"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+  <section class="screen screen--right" data-field-pose="storm">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="storm"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+  <section class="screen" data-field-pose="high">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="high"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+  <section class="screen" data-field-pose="calm">
+    <div class="copy" data-field-quiet>
+      <p class="tag">data-field-pose="calm"</p>
+      <h2>The engraving follows the reader down the page</h2>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+      <p>Machines report what they did. We turn that telemetry into a record a lender, insurer or investor can price, place the financing, and instruct settlement. The sheaf should pass behind this paragraph, not through it.</p>
+    </div>
+  </section>
+
   <div class="controls">
     <button id="toggle">pause</button>
     <button id="theme">plate</button>
@@ -137,7 +233,7 @@
   </div>
 
   <script type="module">
-    import { createGuillocheField, darkColors, lightColors } from "./dist/field.js";
+    import { createGuillocheField, darkColors, lightColors, parsePose, MAX_QUIET } from "./dist/field.js";
 
     const params = new URLSearchParams(location.search);
     const overrides = {};
@@ -145,7 +241,7 @@
     // overridden, nested ones via dot-paths: ?curves=96&liquid.amplitude=0.09
     for (const [k, v] of params) {
       const num = Number(v);
-      if (Number.isNaN(num)) continue;
+      if (Number.isNaN(num) || k === "y") continue;
       const path = k.split(".");
       let target = overrides;
       for (const part of path.slice(0, -1)) target = target[part] ??= {};
@@ -182,6 +278,56 @@
       focused = focused ? 0 : 1;
       field?.setFocus(focused);
     };
+
+    // ---- the director: the same logic as src/components/GuillocheField.tsx.
+    // ?pose=left pins one pose; ?tall=0 hides the test screens; ?y=1800 jumps.
+    const pinned = parsePose(params.get("pose"));
+    if (params.get("tall") === "0") document.querySelectorAll(".screen").forEach((el) => el.remove());
+    if (pinned) field?.setPose(pinned, true);
+    let spans = [], boxes = [], active, quietKey = "", frame = 0, needMeasure = true;
+    const still = () => (field?.config.motion ?? 1) === 0 || motion === 0;
+    const measure = () => {
+      const sy = scrollY, sx = scrollX;
+      spans = [...document.querySelectorAll("[data-field-pose]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top + sy, bottom: r.bottom + sy, pose: parsePose(el.dataset.fieldPose) };
+      });
+      boxes = [...document.querySelectorAll("[data-field-quiet]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top + sy, left: r.left + sx, width: r.width, height: r.height };
+      });
+    };
+    const apply = () => {
+      frame = 0;
+      const first = active === undefined;
+      if (needMeasure) { needMeasure = false; measure(); }
+      const y = scrollY, vw = innerWidth, vh = innerHeight, centre = y + vh / 2;
+      let best = null, bestDist = Infinity;
+      for (const s of spans) {
+        const d = centre < s.top ? s.top - centre : centre > s.bottom ? centre - s.bottom : 0;
+        if (d < bestDist) { bestDist = d; best = s; }
+      }
+      if (best !== active) {
+        active = best;
+        if (!pinned && best?.pose) field?.setPose(best.pose, first || still());
+      }
+      const PAD = 10, visible = [];
+      for (const b of boxes) {
+        const top = b.top - y - PAD, left = b.left - scrollX - PAD, width = b.width + PAD * 2, height = b.height + PAD * 2;
+        const w = Math.min(left + width, vw) - Math.max(left, 0), h = Math.min(top + height, vh) - Math.max(top, 0);
+        if (w > 0 && h > 0) visible.push({ x: left, y: top, width, height, area: w * h });
+      }
+      visible.sort((a, b) => b.area - a.area);
+      const zones = visible.slice(0, MAX_QUIET);
+      const key = zones.map((z) => `${z.x | 0},${z.y | 0},${z.width | 0},${z.height | 0}`).join(";");
+      if (key !== quietKey) { quietKey = key; field?.setQuietZones(zones); }
+      if (!still()) field?.setScroll(y);
+    };
+    const request = () => { if (!frame) frame = requestAnimationFrame(apply); };
+    addEventListener("scroll", request, { passive: true });
+    addEventListener("resize", () => { needMeasure = true; request(); }, { passive: true });
+    if (params.get("y")) scrollTo(0, Number(params.get("y")));
+    request();
 
     let frames = 0, t0 = performance.now();
     const fpsEl = document.getElementById("fps");

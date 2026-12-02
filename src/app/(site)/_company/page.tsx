@@ -38,7 +38,7 @@ export default function Company() {
       <div className="page-body">
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Founders</p>
               <h2 className="h2">Who runs it</h2>
             </div>
@@ -50,7 +50,7 @@ export default function Company() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Record</p>
               <h2 className="h2">What exists today</h2>
               <p className="lede">An early company should be read by what it has shipped.</p>
@@ -86,7 +86,7 @@ export default function Company() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Press and talks</p>
               <h2 className="h2">Where we have spoken</h2>
             </div>
@@ -106,7 +106,7 @@ export default function Company() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Open source</p>
               <h2 className="h2">Code you can read</h2>
               <p className="lede">

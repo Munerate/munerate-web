@@ -18,6 +18,7 @@ export default function Method() {
   return (
     <>
       <PageHero
+        plate="dice"
         eyebrow="Compute Credit Watch · Method"
         title="The Munerate score, in full"
         lede="Seven ratios from public filings, each mapped to a 0–100 sub-score and combined with fixed weights. This page is generated from the code that computes the score, so what you read here is what runs."
@@ -55,7 +56,7 @@ export default function Method() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Step 1</p>
               <h2 className="h2">Ten inputs, read from public documents</h2>
               <p className="lede">
@@ -94,7 +95,7 @@ export default function Method() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Step 2</p>
               <h2 className="h2">Seven components</h2>
               <p className="lede">

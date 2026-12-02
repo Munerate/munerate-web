@@ -12,6 +12,7 @@ export default function Security() {
   return (
     <>
       <PageHero
+        plate="sentinel"
         eyebrow="Privacy and security"
         title="A record is only worth financing if it can be trusted"
         lede="Two questions decide that: did this come from the machine, and who else can read it."
@@ -20,7 +21,7 @@ export default function Security() {
       <div className="page-body">
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Today</p>
               <h2 className="h2">
                 Signed, attested machine logs <Status kind="live">Today</Status>
@@ -37,7 +38,7 @@ export default function Security() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Next</p>
               <h2 className="h2">
                 Hardware-backed privacy <Status kind="development" />
@@ -54,7 +55,7 @@ export default function Security() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">This website</p>
               <h2 className="h2">What the site itself does with your data</h2>
             </div>

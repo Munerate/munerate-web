@@ -14,6 +14,9 @@ export default function Data() {
   return (
     <>
       <PageHero
+        scene="gpu"
+        sceneLabel="A GPU sled opened up to show its parts, drawn as an engraving"
+        plate="pascal"
         eyebrow="Data"
         title="From a machine's log to a number an underwriter can use"
         lede="The product is the record. This page says what goes into it, who can read which part, and what happens to it on the way to a credit or insurance decision."
@@ -22,7 +25,7 @@ export default function Data() {
       <div className="page-body">
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">What we collect</p>
               <h2 className="h2">Measurements of work, not the work itself</h2>
               <p className="lede">
@@ -74,7 +77,7 @@ export default function Data() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">Who sees what</p>
               <h2 className="h2">The owner&apos;s data stays the owner&apos;s</h2>
             </div>
@@ -94,7 +97,7 @@ export default function Data() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">How it becomes priceable</p>
               <h2 className="h2">Four steps between a log line and a term sheet</h2>
             </div>

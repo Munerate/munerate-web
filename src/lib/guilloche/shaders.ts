@@ -14,7 +14,9 @@
  *
  * Pipeline per vertex:
  *   centerline → a point on a lattice wave-line or a band strand
+ *   pose       → the sheaf's axis (centre, tilt, wander) and scroll phase
  *   clearing   → lines thin and part around the wordmark's calm zone
+ *   quiet      → ink thins behind text blocks (rounded rects from the DOM)
  *   liquid     → low-frequency breathing warp + a traveling current;
  *                coherent on purpose, so parallel families survive
  *   loupe      → the pointer magnifies the engraving locally
@@ -101,6 +103,7 @@ uniform float uLatOpacity;
 uniform float uBandStrands;
 uniform float uBandCenterY;
 uniform float uBandHeight;
+uniform float uBandTilt;        // slope of the sheaf's axis
 uniform vec3  uBandFreq;        // k1, k2 (y braid), kz (depth weave)
 uniform float uBandDepth;
 uniform float uBandCrawl;
@@ -122,6 +125,15 @@ uniform float uRoseNavy;
 // clearing — "the eye": purely an opening, never pinned geometry
 uniform vec4  uClearing;        // cx, cy, rx, ry
 uniform vec2  uClearingFx;      // push (how far strands part), thin
+
+// scroll — paper drawn past the lathe
+uniform vec3  uFlow;            // lattice phase, band phase, stretch (0..)
+uniform vec3  uWander;          // amplitude, phase, spatial frequency of the sheaf's S-path
+
+// quiet zones — rounded rects (text blocks) the ink thins behind
+uniform vec4  uQuiet[6];        // cx, cy, half-width, half-height (world)
+uniform highp int uQuietCount;
+uniform vec3  uQuietFx;         // band thin, lattice thin, feather
 
 // liquid
 uniform vec4  uLiquid;          // frequency, amplitude, speed, travel
@@ -156,6 +168,24 @@ float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float clearingAt(vec2 q) {
   vec2 d = (q - uClearing.xy) / uClearing.zw;
   return 1.0 - smoothstep(0.7, 1.4, length(d));
+}
+
+// The sheaf's axis: where the band's middle strand rests at x. Tilt runs it
+// diagonally; wander bends it into a slow S that slides with the scroll. All
+// strands share it, so the sheaf moves as one and stays parallel.
+float bandAxis(float x) {
+  return uBandCenterY + uBandTilt * x + uWander.x * sin(uWander.z * x + uWander.y);
+}
+
+// 1 inside any quiet zone, feathering to 0 outside its edge.
+float quietAt(vec2 q) {
+  float m = 0.0;
+  for (int k = 0; k < 6; k++) {
+    if (k >= uQuietCount) break;
+    vec2 d = max(abs(q - uQuiet[k].xy) - uQuiet[k].zw, 0.0);
+    m = max(m, 1.0 - smoothstep(0.0, uQuietFx.z, length(d)));
+  }
+  return m;
 }
 
 // Centerline of stroke i at parameter u. "full" also applies the noise part
@@ -195,8 +225,10 @@ vec3 centerline(float u, float i, bool full, out float wfac, out float clr) {
     clr = clearingAt(vec2(x, y0));
     float freq = fam < 0.5 ? uLatFreq.x : uLatFreq.y;
     float dir = fam < 0.5 ? 1.0 : -1.0;
-    float ph = uLatShear * y0 + fam * 1.5707963 + uTime * uLatCrawl * dir;
-    float amp = uLatAmp * (1.0 - 0.85 * clr);
+    // scroll adds the same phase to both families: with the shear that is a
+    // vertical shift of the whole moiré — the sheet travelling with the page
+    float ph = uLatShear * y0 + fam * 1.5707963 + uTime * uLatCrawl * dir + uFlow.x;
+    float amp = uLatAmp * (1.0 - 0.85 * clr) * (1.0 + uFlow.z);
     float c1 = sin(freq * x + ph);
     float c2 = sin(freq * 2.618 * x + ph * 1.7);
     y = y0 + amp * (c1 + 0.35 * c2);
@@ -209,11 +241,11 @@ vec3 centerline(float u, float i, bool full, out float wfac, out float clr) {
     // strand keeps its full motion; nothing is pinned to any contour.
     float n = i / max(uBandStrands - 1.0, 1.0);
     float phi = (n - 0.5) * TAU;
-    float y0 = uBandCenterY + (n - 0.5) * 2.0 * uBandHeight * 0.4;
+    float y0 = bandAxis(x) + (n - 0.5) * 2.0 * uBandHeight * 0.4;
     float clr0 = clearingAt(vec2(x, y0));
-    float ph1 = uBandFreq.x * x + phi * 2.0 + uTime * uBandCrawl;
-    float ph2 = uBandFreq.y * x - phi * 3.0 - uTime * uBandCrawl * 0.7;
-    float env = uBandHeight * (1.0 - 0.75 * clr0);
+    float ph1 = uBandFreq.x * x + phi * 2.0 + uTime * uBandCrawl + uFlow.y;
+    float ph2 = uBandFreq.y * x - phi * 3.0 - uTime * uBandCrawl * 0.7 - uFlow.y * 0.7;
+    float env = uBandHeight * (1.0 - 0.75 * clr0) * (1.0 + 0.5 * uFlow.z);
     y = y0 + env * (0.6 * sin(ph1) + 0.35 * sin(ph2));
     // the eye opens: strands part around the text, waves intact
     y += uClearingFx.x * clr0 * tanh((y0 - uClearing.y) / 0.22);
@@ -246,7 +278,7 @@ vec3 centerline(float u, float i, bool full, out float wfac, out float clr) {
   if (uLayer == 1) {
     float n = i / max(uBandStrands - 1.0, 1.0);
     float phi = (n - 0.5) * TAU;
-    float axisY = uBandCenterY + uLiquid.w * sin(1.3 * p.x - uTime * 0.35);
+    float axisY = bandAxis(p.x) + uLiquid.w * sin(1.3 * p.x - uTime * 0.35);
     float thetaH = (p.x - uPointer.x) * uPointerParams.w + phi * 3.0 + uTime * 0.5;
     p.y = mix(p.y, axisY, uPointerParams.y * fall);
     p.y += uPointerParams.z * fall * cos(thetaH);
@@ -324,17 +356,19 @@ void main() {
 
   // ---- alpha & width (fall = twine tighten)
   float thin = 1.0 - uClearingFx.y * clr;
+  float quiet = uQuietCount > 0 ? quietAt(p.xy) : 0.0;
   vec2 dp = p.xy - uPointer;
   float ps = uPointerParams.x;
   float fall = exp(-dot(dp, dp) / (2.0 * ps * ps)) * uPointerStrength;
   if (uLayer == 0) {
-    vAlpha = uLatOpacity * mix(0.72, 1.0, near) * thin;
+    vAlpha = uLatOpacity * mix(0.72, 1.0, near) * thin * (1.0 - uQuietFx.y * quiet);
     vHalfPx = 0.5 * uLatWidthPx * uDpr * mix(0.8, 1.2, near) * wfac * (1.0 - 0.35 * clr);
   } else if (uLayer == 1) {
     // wordmark hover: ink deepens and strokes swell around the eye
     vec2 qe = (p.xy - uClearing.xy) / uClearing.zw;
     float surge = uFocus * (1.0 - smoothstep(0.7, 1.9, length(qe)));
-    vAlpha = uBandOpacity * mix(0.35, 1.0, near) * thin * (1.0 + 0.35 * surge);
+    vAlpha = uBandOpacity * mix(0.35, 1.0, near) * thin * (1.0 + 0.35 * surge)
+             * (1.0 - uQuietFx.x * quiet);
     vHalfPx = 0.5 * mix(uBandWidthPx.x, uBandWidthPx.y, near) * uDpr * wfac
               * (1.0 - 0.3 * clr) * (1.0 + 0.35 * fall) * (1.0 + 0.2 * surge);
   } else {

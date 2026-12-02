@@ -43,6 +43,8 @@ export interface GuillocheConfig {
     centerY: number;
     /** Vertical half-extent of the sheaf. */
     height: number;
+    /** Slope of the sheaf's axis (world y per world x). 0 = horizontal. */
+    tilt: number;
     /** Braid frequencies: [k1, k2, kz] — two y-harmonics and the z-weave. */
     frequency: [number, number, number];
     /** Depth amplitude of the over/under weave. */
@@ -108,6 +110,26 @@ export interface GuillocheConfig {
    * the cursor — twine tightening. Radius in world units.
    */
   pointer: { radius: number; bind: number; wind: number; pitch: number };
+  /**
+   * Scroll coupling — paper drawn past the engraver's lathe. Gains are phase
+   * per world unit of scroll; all of it is periodic, none of it is noise.
+   */
+  scroll: {
+    /** Lattice phase gain. With phaseShear this shifts the moiré vertically. */
+    lattice: number;
+    /** Band phase gain: strands run along the sheaf as the page moves. */
+    band: number;
+    /** Default wander (0..1): how far the sheaf roams between poses. */
+    wander: number;
+    /** Peak amplitude gain while scrolling fast (settles back to 0). */
+    stretch: number;
+  };
+  /**
+   * Quiet zones — rounded rectangles (text blocks) the field thins behind.
+   * `band`/`lattice` are opacity reductions inside a zone; `feather` is the
+   * falloff outside its edge in world units.
+   */
+  quiet: { band: number; lattice: number; feather: number };
   /** Optional data nodes on band strands (off by default — kept quiet). */
   nodes: { curveStride: number; perCurve: number; size: number };
   chords: { enabled: boolean };
@@ -180,6 +202,7 @@ export const defaultConfig: GuillocheConfig = {
     segments: 480,
     centerY: 0,
     height: 0.5,
+    tilt: 0,
     frequency: [2.2, 4.5, 2.6],
     depth: 0.4,
     crawl: 0.07,
@@ -211,6 +234,8 @@ export const defaultConfig: GuillocheConfig = {
   },
   liquid: { frequency: 0.32, amplitude: 0, speed: 0.06, travel: 0.015 },
   pointer: { radius: 0.3, bind: 0.6, wind: 0.12, pitch: 7.0 },
+  scroll: { lattice: 0.5, band: 0.7, wander: 0, stretch: 0.22 },
+  quiet: { band: 0.9, lattice: 0.45, feather: 0.2 },
   nodes: { curveStride: 6, perCurve: 0, size: 2.2 },
   chords: { enabled: false },
   perspective: 0.32,
@@ -250,6 +275,8 @@ const NESTED = [
   "clearing",
   "liquid",
   "pointer",
+  "scroll",
+  "quiet",
   "nodes",
   "chords",
   "colors",

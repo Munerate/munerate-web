@@ -15,6 +15,9 @@ export default function InferencePools() {
   return (
     <>
       <PageHero
+        scene="rack"
+        sceneLabel="A GPU server rack with its sleds, fans and cabling, drawn as an engraving"
+        plate="drones"
         eyebrow="Asset class · Inference Pools"
         title="Local compute. Global inference."
         lede="PodTorrent is our open-source inference network: independently owned machines serving open models, each setting its own price in US dollars, behind one OpenAI-compatible API. No token. Paid in dollars. Open source."
@@ -28,7 +31,7 @@ export default function InferencePools() {
       <div className="page-body">
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">The order of work</p>
               <h2 className="h2">Supply, then paid demand, then financing of the machines</h2>
               <p className="lede">
@@ -77,7 +80,7 @@ export default function InferencePools() {
 
         <section className="section" id="live">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">The network, now</p>
               <h2 className="h2">Ask it something and watch a machine answer</h2>
               <p className="lede">
@@ -91,7 +94,7 @@ export default function InferencePools() {
 
         <section className="section">
           <div className="wrap">
-            <div className="section__head">
+            <div className="section__head" data-field-quiet>
               <p className="eyebrow">What a receipt does and does not prove</p>
               <h2 className="h2">Counts, timings and money. Never content.</h2>
             </div>
