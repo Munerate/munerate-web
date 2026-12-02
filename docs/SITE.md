@@ -17,8 +17,8 @@ The six hard rules are in `CLAUDE.md`. In practice:
   page. The homepage agent knows only that file.
 - A missing fact is a `<Todo id>` backed by `src/content/todos.ts`. The admin
   area prints the list. Empty it before launch.
-- Status is said with `<Status>`: live, open alpha, demo, in pilot, in
-  discussion, in development, roadmap, illustrative, simulated, draft.
+- Status is said with `<Status>`: live, open alpha, applications open,
+  demo, in pilot, in development, roadmap, illustrative, simulated, draft.
 
 ## How the pieces work
 
@@ -32,8 +32,9 @@ PodTorrent dashboard's Flow view. The browser polls `/api/network/feed`,
 which proxies the gateway's `GET /v0/network/feed` with the site's key. The
 visitor's own question streams through `/api/agent` and is drawn at full
 fidelity. With no key it says "not connected" and offers a simulation that is
-labelled as one throughout. Amounts are "metered, not yet paid out" until
-PodTorrent payouts are live.
+labelled as one throughout. Amounts are "metered", never "earning" or
+"paid": the copy holds before and after PodTorrent payouts go live, and only
+the legal disclaimer speaks about payout status.
 
 **Compute Credit Watch** (`src/lib/research`): a daily cron checks public
 sources per company, drafts with the Claude API, validates (every claim

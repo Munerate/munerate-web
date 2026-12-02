@@ -37,11 +37,6 @@ export const TODOS = {
     where: "/compute",
     label: "qualifying criteria",
   },
-  "compute-deal": {
-    need: "Confirm the wording for the one anonymised data-centre financing in discussion (region, asset type or size band, if any of it may be said).",
-    where: "/compute",
-    label: "any further detail on the financing in discussion",
-  },
   fees: {
     need: "Munerate's fees (who pays, on what, when). Nothing about fees is shown until confirmed.",
     where: "/how-the-money-flows",

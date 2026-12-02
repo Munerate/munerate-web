@@ -60,8 +60,7 @@ export default function Company() {
                 <div>
                   <h3 className="h3">An open-source inference network in open alpha</h3>
                   <p>
-                    PodTorrent serves real inference on independently owned machines. Balances are testnet balances and
-                    payouts are not switched on.
+                    PodTorrent serves real inference on independently owned machines, each priced in US dollars.
                   </p>
                 </div>
               </li>
@@ -73,8 +72,8 @@ export default function Company() {
               </li>
               <li>
                 <div>
-                  <h3 className="h3">One data-centre financing in discussion</h3>
-                  <p>The facility and the parties are not named.</p>
+                  <h3 className="h3">Compute financing open to applications</h3>
+                  <p>Any facility that qualifies can be placed. Every financing is handled in confidence.</p>
                 </div>
               </li>
             </ul>

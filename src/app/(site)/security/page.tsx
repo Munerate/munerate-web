@@ -12,7 +12,8 @@ export default function Security() {
   return (
     <>
       <PageHero
-        plate="sentinel"
+        scene="sentinel"
+        sceneLabel="A sensor head sweeping its field of view"
         eyebrow="Privacy and security"
         title="A record is only worth financing if it can be trusted"
         lede="Two questions decide that: did this come from the machine, and who else can read it."

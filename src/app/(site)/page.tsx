@@ -2,10 +2,9 @@ import Link from "next/link";
 import { GuillocheField } from "@/components/GuillocheField";
 import { Hero } from "@/components/Hero";
 import LiveNetwork from "@/components/live/LiveNetwork";
-import { MachineStage } from "@/components/machines/MachineStage";
+import { MachineStage, type MachineScene } from "@/components/machines/MachineStage";
 import { Mark } from "@/components/Mark";
 import { MoneyFlow } from "@/components/moneyflow/MoneyFlow";
-import { Plate, type PlateName } from "@/components/plates/Plate";
 import { LatestIssue } from "@/components/research/LatestIssue";
 import { SubscribeForm } from "@/components/research/SubscribeForm";
 import { AudienceRouter } from "@/components/site/AudienceRouter";
@@ -14,30 +13,34 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import type { StatusKey } from "@/content/site";
 import styles from "./home.module.css";
 
-const AGES: Array<{ year: string; title: string; text: string; plate: PlateName }> = [
+const AGES: Array<{ year: string; title: string; text: string; scene: MachineScene; label: string }> = [
   {
     year: "Antiquity",
     title: "Credit with the risk built in",
     text: "In Babylon, a farmer could skip a year's interest if storms ruined the harvest. In Athens, sea loans were repaid only if the ship came home.",
-    plate: "ziggurat",
+    scene: "voyage",
+    label: "A sailing ship riding lines of engraved waves",
   },
   {
     year: "1347",
     title: "Insurance breaks away",
     text: "In Genoa, a merchant insured a voyage to Majorca. Cover becomes a contract, priced on judgement, experience and faith.",
-    plate: "genoa",
+    scene: "ledger",
+    label: "An open ledger whose pages turn",
   },
   {
     year: "1654–1693",
     title: "Risk becomes a science",
     text: "Pascal and Fermat solve a gambler's puzzle; Graunt and Halley turn death records into life tables. Risk can now be calculated, not guessed.",
-    plate: "dice",
+    scene: "dice",
+    label: "Two dice tumbling and settling",
   },
   {
     year: "1680s–",
     title: "The adventure capitalists",
     text: "In the City's coffee houses, adventurers back voyages and trade shares at Jonathan's. Underwriters insure them at Lloyd's.",
-    plate: "exchange",
+    scene: "exchange",
+    label: "A ring of clockwork mechanisms ticking",
   },
 ];
 
@@ -55,8 +58,8 @@ const CLASSES: Array<{
     href: "/compute",
     no: "I",
     name: "Compute",
-    status: "discussion",
-    statusText: "First financing in discussion",
+    status: "open",
+    statusText: "Financing applications open",
     text: "GPU clusters and data centres. Shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
     scene: "datahall",
     label: "A row of GPU racks in a data hall, drawn as an engraving",
@@ -108,16 +111,17 @@ export default function Home() {
       <div className="page-body">
         {/* Plate I — the cover line under the colossus. */}
         <section className="plate-section" id="begin" data-field-pose="right">
-          <Plate name="colossus" className={styles.colossus} sunburst />
-          <Plate name="rocket" className={styles.rocket} />
+          <MachineStage
+            scene="colossus"
+            className={styles.colossus}
+            label="A machine-age colossus, head and shoulders, turning slowly before a rotating guilloché rosette"
+          />
           <div className="wrap" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
             <div className={`plate-section__text on-field ${styles.plateOne}`} data-field-quiet>
               <p className="kicker">
                 Plate I <b>Finance for intelligence</b>
               </p>
-              <h1 className="banner banner--xl">
-                <span>AI pays for what it uses, breaks and borrows</span>
-              </h1>
+              <h1 className="banner banner--xl">AI pays for what it uses, breaks and borrows</h1>
               <div className={styles.slip}>
                 <p className="lede">
                   Munerate is a financial rail for machines that work. We turn telemetry from GPUs, data centres and
@@ -140,20 +144,17 @@ export default function Home() {
 
         {/* Plate II — where this comes from. */}
         <section className="plate-section" id="history" data-field-pose="low">
-          <Plate name="pascal" className={styles.pascal} tone="soft" />
           <div className="wrap">
             <div className="on-field" data-field-quiet style={{ maxWidth: "50rem", position: "relative", zIndex: 2 }}>
               <p className="kicker">
                 Plate II <b>Historical context</b>
               </p>
-              <h2 className="banner">
-                <span>Credit came first, insurance followed</span>
-              </h2>
+              <h2 className="banner">Credit came first, insurance followed</h2>
               <p className="lede" style={{ color: "var(--ink)" }}>
                 From the adventure capitalists at the dawn of probability to the machines that pay their own way.
               </p>
             </div>
-            <ol className={styles.ages}>
+            <ol className={`${styles.ages} on-field`} data-field-quiet>
               {AGES.map((a) => (
                 <li key={a.year} className={styles.age}>
                   <span className={styles.ageYear}>{a.year}</span>
@@ -161,13 +162,11 @@ export default function Home() {
                     <h3>{a.title}</h3>
                     <p>{a.text}</p>
                   </div>
-                  <div className={styles.ageArt}>
-                    <Plate name={a.plate} />
-                  </div>
+                  <MachineStage scene={a.scene} className={styles.ageArt} label={a.label} />
                 </li>
               ))}
             </ol>
-            <p className={styles.today}>
+            <p className={`${styles.today} on-field`} data-field-quiet>
               Same split today: <b>capital</b> funds the fleet, <b>insurance</b> protects it, and <b>data</b> prices
               the risk.
             </p>
@@ -181,9 +180,7 @@ export default function Home() {
               <p className="kicker">
                 Plate III <b>What we do</b>
               </p>
-              <h2 className="banner">
-                <span>A machine that earns needs books a financier can read</span>
-              </h2>
+              <h2 className="banner">A machine that earns needs books a financier can read</h2>
             </div>
             <MachineStage
               scene="parade"
@@ -229,9 +226,7 @@ export default function Home() {
               <p className="kicker">
                 Plate IV <b>Live network</b>
               </p>
-              <h2 className="banner">
-                <span>Ask a question. Watch a machine do the work and the meter run.</span>
-              </h2>
+              <h2 className="banner">Ask a question. Watch a machine do the work and the meter run.</h2>
               <p className="lede" style={{ color: "var(--ink)" }}>
                 This is the PodTorrent network as it is right now: independently owned machines, in open alpha. Your
                 question is the traffic.
@@ -248,9 +243,7 @@ export default function Home() {
               <p className="kicker">
                 Plate V <b>Three asset classes</b>
               </p>
-              <h2 className="banner">
-                <span>One method, three kinds of machine</span>
-              </h2>
+              <h2 className="banner">One method, three kinds of machine</h2>
             </div>
             <ul className={styles.classes}>
               {CLASSES.map((c) => (
@@ -273,16 +266,13 @@ export default function Home() {
 
         {/* Plate VI — how the credit flows. */}
         <section className="plate-section" id="money" data-field-pose="high">
-          <Plate name="herald" className={styles.herald} tone="soft" />
           <div className="wrap" style={{ position: "relative", zIndex: 2 }}>
             <div className={styles.money}>
               <div className="on-field" data-field-quiet>
                 <p className="kicker">
                   Plate VI <b>Flow of funds</b>
                 </p>
-                <h2 className="banner">
-                  <span>We instruct. We never hold.</span>
-                </h2>
+                <h2 className="banner">We instruct. We never hold.</h2>
                 <p className="lede" style={{ color: "var(--ink)" }}>
                   Capital goes to the owner. The customer pays into a collection account. A trustee holds it and pays
                   out. Munerate sits beside that path, not on it.
@@ -298,25 +288,22 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <div className="frieze" style={{ marginTop: "var(--space-16)" }}>
-            <Plate name="convoy" className={styles.convoy} />
-            <Plate name="foundry" className={styles.foundry} />
-          </div>
+          <MachineStage
+            scene="convoy"
+            className={styles.frieze}
+            label="A column of autonomous haulers moving along a road"
+          />
         </section>
 
         {/* Plate VII — research. */}
         <section className="plate-section" id="research" data-field-pose="calm">
-          <Plate name="watchers" className={styles.watchers} />
-          <Plate name="skyline" className={styles.skyline} tone="soft" />
           <div className="wrap" style={{ position: "relative", zIndex: 2 }}>
             <div className={styles.research}>
               <div className="on-field" data-field-quiet>
                 <p className="kicker">
                   Plate VII <b>Compute Credit Watch</b>
                 </p>
-                <h2 className="banner banner--sm">
-                  <span>How the AI buildout is being financed, read from the filings</span>
-                </h2>
+                <h2 className="banner banner--sm">How the AI buildout is being financed, read from the filings</h2>
                 <p className="lede" style={{ color: "var(--ink)" }}>
                   The debt behind listed neoclouds and hyperscalers. Public information only, every claim cited.
                   Opinion, not advice, and we say where our own interest lies.
@@ -333,6 +320,11 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <MachineStage
+            scene="city"
+            className={styles.frieze}
+            label="A machine-age skyline with an airship drifting over it"
+          />
         </section>
 
         {/* Plate VIII — the doors. */}
@@ -342,16 +334,15 @@ export default function Home() {
               <p className="kicker">
                 Plate VIII <b>Who are you?</b>
               </p>
-              <h2 className="banner">
-                <span>One door each</span>
-              </h2>
+              <h2 className="banner">One door each</h2>
             </div>
             <AudienceRouter />
           </div>
-          <div className="frieze" style={{ marginTop: "var(--space-16)" }}>
-            <Plate name="works" className={styles.works} />
-            <Plate name="arms" className={styles.arms} />
-          </div>
+          <MachineStage
+            scene="works"
+            className={styles.frieze}
+            label="A line of robot arms working along a conveyor"
+          />
         </section>
       </div>
     </>

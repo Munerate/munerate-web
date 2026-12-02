@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Plate } from "@/components/plates/Plate";
 import { FOOTER } from "@/content/site";
 
 /**
@@ -11,10 +10,6 @@ import { FOOTER } from "@/content/site";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="site-footer__frieze" aria-hidden="true">
-        <Plate name="skyline" />
-        <Plate name="works" />
-      </div>
       <div className="wrap">
         <div className="site-footer__grid">
           <div className="site-footer__col">
@@ -42,7 +37,7 @@ export function SiteFooter() {
             This website is general information only. It is not investment, legal, tax or insurance advice, and it is not
             an offer or solicitation to buy or sell any security, loan, insurance contract or other financial product in
             any jurisdiction. Munerate does not lend, insure or hold client money. Anything described as in pilot, in
-            development, in discussion or on the roadmap is not available today and may change or not happen.
+            development or on the roadmap is not available today and may change or not happen.
             Illustrative figures are examples, not terms. See the <Link href="/legal/disclaimer">Disclaimer</Link>,{" "}
             <Link href="/legal/terms">Terms</Link> and <Link href="/legal/privacy">Privacy</Link> pages.
           </p>

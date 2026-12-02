@@ -22,7 +22,8 @@ export default async function Research() {
   return (
     <>
       <PageHero
-        plate="watchers"
+        scene="city"
+        sceneLabel="A machine-age skyline with an airship drifting over it"
         eyebrow="Research"
         title="Compute Credit Watch"
         lede="A recurring report on how listed neoclouds and hyperscalers finance their AI buildout: the debt, when it falls due, who the customers are, and how long the chips are assumed to last. Public information only, every claim cited."

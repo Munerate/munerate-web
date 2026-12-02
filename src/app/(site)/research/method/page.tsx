@@ -18,7 +18,8 @@ export default function Method() {
   return (
     <>
       <PageHero
-        plate="dice"
+        scene="dice"
+        sceneLabel="Two dice tumbling and settling"
         eyebrow="Compute Credit Watch · Method"
         title="The Munerate score, in full"
         lede="Seven ratios from public filings, each mapped to a 0–100 sub-score and combined with fixed weights. This page is generated from the code that computes the score, so what you read here is what runs."

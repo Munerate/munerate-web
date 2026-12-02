@@ -18,7 +18,6 @@ export default function PhysicalAI() {
       <PageHero
         scene="fleet"
         sceneLabel="A humanoid, a quadruped, robot arms and drones at work, drawn as an engraving"
-        plate="sentinel"
         eyebrow="Asset class · Physical AI"
         title="A robot's work record is a credit file"
         lede="A robot that works leaves a record: what it did, where, and what went wrong. We turn that record into a score a lender can read and a risk an insurer can price."

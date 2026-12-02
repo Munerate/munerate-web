@@ -1,16 +1,20 @@
 /**
- * The engraving renderer: how a solid machine becomes an inked plate.
+ * The engraving renderer: how a machine is drawn as if the page's own
+ * guilloché lines had gathered into it.
  *
- * Three passes per machine, all opaque ink on the page ground (no glow, no
- * bloom, no additive blending):
+ * Three passes per machine, ink on a nearly clear ground (no glow, no bloom,
+ * no additive blending):
  *
- *   hull    back faces pushed out along smoothed normals, in ink — the heavy
- *           silhouette line an engraver cuts first
- *   solid   front faces in ground colour (this is the hidden-line removal),
- *           shaded with screen-space parallel hatching: line weight follows
- *           how far a face turns from the light, cross-hatched in deep shade
+ *   hull    back faces pushed out along smoothed normals — a fine contour
+ *   solid   front faces write depth (that is the hidden-line removal) but
+ *           keep only a breath of ground colour, so the field shows through;
+ *           what they carry is line-relief shading: wave-lines like the
+ *           lattice, swelling with the turn of the surface, slowly crawling
  *   lines   crease edges and drawn detail (seams, vents, cable runs, rosette
  *           rings) as real quads with their own weights
+ *
+ * Every pass fades toward the canvas edge, outward along the floor, down
+ * and into the distance, so a stage never shows a boundary.
  *
  * A machine is ONE merged geometry. Every vertex carries the index of the
  * link (rigid part) it belongs to and the vertex shader moves it by that
@@ -50,6 +54,35 @@ const LINK_CHUNK = /* glsl */ `
   uniform mat4 uLinks[${MAX_LINKS}];
 `;
 
+/**
+ * Everything dissolves the same way, so a stage has no edge: toward the
+ * canvas border (vignette), outward along the floor, downward, and into
+ * the distance.
+ */
+const FADE_CHUNK = /* glsl */ `
+  uniform vec2 uRes;
+  uniform float uVig;
+  uniform vec4 uFadeR;
+  uniform vec2 uFadeY;
+  uniform vec2 uFadeD;
+  uniform vec2 uFadeN;
+  varying vec3 vW;
+  varying float vDepth;
+  float fade() {
+    vec2 uv = gl_FragCoord.xy / uRes;
+    vec2 e = min(uv, 1.0 - uv);
+    float f = smoothstep(0.0, uVig, e.x) * smoothstep(0.0, uVig, e.y);
+    // The outward fade belongs to the floor: rosettes, tracks and waves thin
+    // away, while whatever stands on them stays whole.
+    float radial = 1.0 - smoothstep(uFadeR.z, uFadeR.w, length(vW.xz - uFadeR.xy));
+    f *= mix(radial, 1.0, smoothstep(0.03, 0.3, vW.y));
+    if (uFadeY.y > uFadeY.x) f *= smoothstep(uFadeY.x, uFadeY.y, vW.y);
+    f *= 1.0 - smoothstep(uFadeD.x, uFadeD.y, vDepth);
+    f *= smoothstep(uFadeN.x, uFadeN.y, vDepth);
+    return f;
+  }
+`;
+
 const SOLID_VERT = /* glsl */ `
   ${LINK_CHUNK}
   attribute float accent;
@@ -57,16 +90,30 @@ const SOLID_VERT = /* glsl */ `
   varying vec3 vN;
   varying float vAccent;
   varying float vPhase;
+  varying vec3 vW;
+  varying float vDepth;
   void main() {
     mat4 L = uLinks[int(link + 0.5)];
     vec4 wp = modelMatrix * L * vec4(position, 1.0);
+    vec4 vp = viewMatrix * wp;
     vN = mat3(viewMatrix) * mat3(modelMatrix) * mat3(L) * normal;
     vAccent = accent;
     vPhase = phase;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vW = wp.xyz;
+    vDepth = -vp.z;
+    gl_Position = projectionMatrix * vp;
   }
 `;
 
+/**
+ * Line-relief shading, the way a banknote portrait is cut: families of fine
+ * parallel wave-lines run across the whole form in screen space, the same
+ * character as the page's lattice. A line swells where the surface turns
+ * from the light and thins to a hair where it faces it; the lines step and
+ * bend with the surface normal, so they wrap the form; a second, slightly
+ * detuned family enters in shade and makes moiré with the first. The whole
+ * set crawls slowly, like the field behind it.
+ */
 const SOLID_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
@@ -77,17 +124,21 @@ const SOLID_FRAG = /* glsl */ `
   uniform float uDpr;
   uniform float uTime;
   uniform float uAlpha;
+  uniform float uInvert;
+  uniform float uPitch;
   varying vec3 vN;
   varying float vAccent;
   varying float vPhase;
+  ${FADE_CHUNK}
 
-  // Ink coverage of one family of parallel lines. 'dark' is the fraction of
-  // each period that is ink, so the line swells as the face turns away.
-  float hatch(vec2 p, float ang, float spacing, float dark) {
-    float c = dot(p, vec2(cos(ang), sin(ang))) / spacing;
+  float relief(vec2 p, float ang, float sp, float amp, float fq, float ph, float bend, float w) {
+    vec2 d = vec2(cos(ang), sin(ang));
+    float across = dot(p, d);
+    float along = dot(p, vec2(-d.y, d.x));
+    float c = (across + amp * sin(along * fq + ph) + bend) / sp;
     float f = abs(fract(c) - 0.5) * 2.0;
-    float aa = 1.4 / spacing;
-    return 1.0 - smoothstep(dark - aa, dark + aa, f);
+    float aa = 1.25 / sp;
+    return 1.0 - smoothstep(w - aa, w + aa, f);
   }
 
   void main() {
@@ -96,31 +147,43 @@ const SOLID_FRAG = /* glsl */ `
     float lit = dot(n, normalize(uLight));
     float shade = clamp(0.5 - 0.5 * lit, 0.0, 1.0);
     bool dark = vAccent > 2.5;
-    if (dark) shade = min(1.0, shade + 0.42);
+    if (dark) shade = min(1.0, shade + 0.4);
+    // On a dark plate the line is light, so it is the lit side that carries
+    // the weight; on paper it is the shaded side.
+    float tone = uInvert > 0.5 ? pow(1.0 - smoothstep(0.02, 0.86, shade), 1.5) : smoothstep(0.2, 0.9, shade);
+    float deep = uInvert > 0.5 ? 1.0 - smoothstep(0.0, 0.22, shade) : smoothstep(0.62, 1.0, shade);
 
     vec2 p = gl_FragCoord.xy / uDpr;
-    // Three weights of shade, as an engraver lays them: a fine first course
-    // on anything turned from the light, a heavier course over it, then a
-    // cross course in the deepest shade.
-    float tone = smoothstep(0.2, 0.9, shade);
-    float ink = tone > 0.02 ? hatch(p, 0.62, 3.2, 0.1 + tone * 0.5) * smoothstep(0.02, 0.12, tone) : 0.0;
-    float deep = smoothstep(0.62, 1.0, shade);
-    if (deep > 0.02) ink = max(ink, hatch(p, -0.95, 3.2, deep * 0.52));
+    float bend = (n.x * 7.0 - n.y * 11.0) * uPitch / 3.4;
+    float t = uTime * 0.22;
+    // A hair of a line everywhere, so the whole form is made of lines; the
+    // line swells with the tone. Light lines on a dark plate are kept finer:
+    // they read stronger than ink on paper.
+    float wMax = uInvert > 0.5 ? 0.34 : 0.5;
+    float ink = relief(p, 1.42, uPitch, 1.7, 0.085, t, bend, 0.07 + tone * wMax) * (0.4 + 0.6 * tone);
+    if (deep > 0.02) ink = max(ink, relief(p, 1.68, uPitch * 1.13, 1.7, 0.096, -t * 1.3 + 1.0, -bend * 0.8, deep * (wMax - 0.08)) * (0.45 + 0.55 * deep));
 
     vec3 base = uGround;
-    float inkStrength = 0.88;
+    float fill = uAlpha;
+    float strength = 0.92;
     if (vAccent > 0.5 && vAccent < 1.5) {
-      base = mix(uGround, uTeal, 0.9);
-      inkStrength = 0.6;
+      base = uTeal;
+      fill = 0.82;
+      strength = 0.55;
     } else if (vAccent > 1.5 && vAccent < 2.5) {
       float on = step(0.0, sin(uTime * 1.7 + vPhase * 6.2831));
-      base = mix(mix(uGround, uInk, 0.25), uMint, 0.35 + 0.65 * on);
+      base = mix(uGround, uMint, 0.3 + 0.7 * on);
+      fill = 0.5 + 0.5 * on;
       ink = 0.0;
     } else if (dark) {
-      base = mix(uGround, uInk, 0.2);
+      base = mix(uGround, uInk, 0.16);
+      fill = max(uAlpha, 0.55);
     }
-    vec3 col = mix(base, uInk, ink * inkStrength);
-    gl_FragColor = vec4(col * uAlpha, uAlpha);
+    float k = ink * strength;
+    float f = fade();
+    float a = (fill * (1.0 - k) + k) * f;
+    if (f < 0.004) discard;
+    gl_FragColor = vec4((base * fill * (1.0 - k) + uInk * k) * f, a);
   }
 `;
 
@@ -129,14 +192,20 @@ const HULL_VERT = /* glsl */ `
   attribute vec3 snormal;
   uniform vec2 uRes;
   uniform float uWidth;
+  varying vec3 vW;
+  varying float vDepth;
   void main() {
     mat4 L = uLinks[int(link + 0.5)];
-    vec4 cp = projectionMatrix * viewMatrix * modelMatrix * L * vec4(position, 1.0);
+    vec4 wp = modelMatrix * L * vec4(position, 1.0);
+    vec4 vp = viewMatrix * wp;
+    vec4 cp = projectionMatrix * vp;
     vec3 n = mat3(viewMatrix) * mat3(modelMatrix) * mat3(L) * snormal;
     vec2 d = n.xy;
     float len = length(d);
     d = len > 1e-5 ? d / len : vec2(0.0);
     cp.xy += d * uWidth / uRes * 2.0 * cp.w;
+    vW = wp.xyz;
+    vDepth = -vp.z;
     gl_Position = cp;
   }
 `;
@@ -144,7 +213,12 @@ const HULL_VERT = /* glsl */ `
 const HULL_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
-  void main() { gl_FragColor = vec4(uInk, 1.0); }
+  ${FADE_CHUNK}
+  void main() {
+    float f = fade() * 0.88;
+    if (f < 0.004) discard;
+    gl_FragColor = vec4(uInk * f, f);
+  }
 `;
 
 const LINE_VERT = /* glsl */ `
@@ -159,10 +233,16 @@ const LINE_VERT = /* glsl */ `
   varying float vCol;
   varying float vSide;
   varying float vHalf;
+  varying vec3 vW;
+  varying float vDepth;
   void main() {
-    mat4 M = projectionMatrix * viewMatrix * modelMatrix * uLinks[int(iLink + 0.5)];
-    vec4 a = M * vec4(iStart, 1.0);
-    vec4 b = M * vec4(iEnd, 1.0);
+    mat4 ML = modelMatrix * uLinks[int(iLink + 0.5)];
+    vec4 wa = ML * vec4(iStart, 1.0);
+    vec4 wb = ML * vec4(iEnd, 1.0);
+    vec4 va = viewMatrix * wa;
+    vec4 vb = viewMatrix * wb;
+    vec4 a = projectionMatrix * va;
+    vec4 b = projectionMatrix * vb;
     vec2 sa = a.xy / max(a.w, 1e-4) * uRes * 0.5;
     vec2 sb = b.xy / max(b.w, 1e-4) * uRes * 0.5;
     vec2 dir = sb - sa;
@@ -186,6 +266,8 @@ const LINE_VERT = /* glsl */ `
     vCol = iCol;
     vSide = position.x * (w + 1.0);
     vHalf = w * 0.5;
+    vW = mix(wa.xyz, wb.xyz, position.y);
+    vDepth = -mix(va.z, vb.z, position.y);
   }
 `;
 
@@ -196,10 +278,12 @@ const LINE_FRAG = /* glsl */ `
   varying float vCol;
   varying float vSide;
   varying float vHalf;
+  ${FADE_CHUNK}
   void main() {
     float a = 1.0 - smoothstep(vHalf - 0.5, vHalf + 0.5, abs(vSide));
     vec3 col = vCol > 0.5 && vCol < 1.5 ? uTeal : uInk;
-    if (vCol > 1.5) a *= 0.34;
+    if (vCol > 1.5) a *= 0.4;
+    a *= fade();
     if (a < 0.01) discard;
     gl_FragColor = vec4(col, a);
   }
@@ -216,9 +300,16 @@ export interface Shared {
   uDpr: { value: number };
   uTime: { value: number };
   uAlpha: { value: number };
+  uInvert: { value: number };
+  uPitch: { value: number };
   uRes: { value: THREE.Vector2 };
   uHull: { value: number };
   uLine: { value: number };
+  uVig: { value: number };
+  uFadeR: { value: THREE.Vector4 };
+  uFadeY: { value: THREE.Vector2 };
+  uFadeD: { value: THREE.Vector2 };
+  uFadeN: { value: THREE.Vector2 };
 }
 
 export function createShared(): Shared {
@@ -231,10 +322,19 @@ export function createShared(): Shared {
     uLight: { value: new THREE.Vector3(-0.55, 0.72, 0.62).normalize() },
     uDpr: { value: 1 },
     uTime: { value: 0 },
-    uAlpha: { value: 0.93 },
+    // How much of the page ground a face keeps: low, so the field behind
+    // shows through the machine and only its own lines are hidden.
+    uAlpha: { value: 0.44 },
+    uInvert: { value: 0 },
+    uPitch: { value: 4.0 },
     uRes: { value: new THREE.Vector2(1, 1) },
-    uHull: { value: 1.5 },
+    uHull: { value: 1.1 },
     uLine: { value: 1 },
+    uVig: { value: 0.1 },
+    uFadeR: { value: new THREE.Vector4(0, 0, 1e6, 2e6) },
+    uFadeY: { value: new THREE.Vector2(0, 0) },
+    uFadeD: { value: new THREE.Vector2(1e6, 2e6) },
+    uFadeN: { value: new THREE.Vector2(-2, -1) },
   };
 }
 
@@ -531,11 +631,13 @@ export class Machine {
     geo.setIndex(raw.idx);
 
     const uLinks = { value: this.mats };
+    const fades = { uRes: shared.uRes, uVig: shared.uVig, uFadeR: shared.uFadeR, uFadeY: shared.uFadeY, uFadeD: shared.uFadeD, uFadeN: shared.uFadeN };
     const solid = new THREE.ShaderMaterial({
       vertexShader: SOLID_VERT,
       fragmentShader: SOLID_FRAG,
       uniforms: {
         uLinks,
+        ...fades,
         uInk: shared.uInk,
         uGround: shared.uGround,
         uTeal: shared.uTeal,
@@ -544,6 +646,8 @@ export class Machine {
         uDpr: shared.uDpr,
         uTime: shared.uTime,
         uAlpha: shared.uAlpha,
+        uInvert: shared.uInvert,
+        uPitch: shared.uPitch,
       },
       side: THREE.DoubleSide,
       polygonOffset: true,
@@ -553,7 +657,7 @@ export class Machine {
     const hull = new THREE.ShaderMaterial({
       vertexShader: HULL_VERT,
       fragmentShader: HULL_FRAG,
-      uniforms: { uLinks, uInk: shared.uInk, uRes: shared.uRes, uWidth: shared.uHull },
+      uniforms: { uLinks, ...fades, uInk: shared.uInk, uWidth: shared.uHull },
       side: THREE.BackSide,
     });
 
@@ -569,7 +673,7 @@ export class Machine {
     const line = new THREE.ShaderMaterial({
       vertexShader: LINE_VERT,
       fragmentShader: LINE_FRAG,
-      uniforms: { uLinks, uInk: shared.uInk, uTeal: shared.uTeal, uRes: shared.uRes, uWidth: shared.uLine },
+      uniforms: { uLinks, ...fades, uInk: shared.uInk, uTeal: shared.uTeal, uWidth: shared.uLine },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,

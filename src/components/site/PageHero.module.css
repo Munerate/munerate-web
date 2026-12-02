@@ -3,30 +3,14 @@
   padding-block: clamp(var(--space-12), 10vh, 7rem);
 }
 
+/* No frame: the machine stands in the field. */
 .stage {
   aspect-ratio: 4 / 3;
   width: 100%;
-  border: 2px solid var(--ink);
-  outline: 1px solid var(--ink);
-  outline-offset: 5px;
-  background: color-mix(in oklab, var(--ground) 86%, transparent);
-}
-
-/* A plate set large and faint behind the machine. */
-.behind {
-  position: absolute;
-  right: -4vw;
-  bottom: 0;
-  width: min(58vw, 52rem);
-  z-index: 0;
 }
 
 @media (max-width: 860px) {
   .hero {
     min-height: 0;
-  }
-
-  .behind {
-    display: none;
   }
 }

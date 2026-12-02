@@ -88,7 +88,12 @@ export const FACTS: readonly Fact[] = [
       "For GPU clusters and data centres, the work covers shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
     source: "brief",
   },
-  { topic: "compute", claim: "One data-centre financing is in discussion. It is not named.", source: "brief" },
+  {
+    topic: "compute",
+    claim:
+      "Compute financing is open to applications: owners of GPU clusters and data centres apply through the owners form. Financings are handled in confidence and the parties are not named.",
+    source: "brief",
+  },
   { topic: "compute", claim: "Munerate will place capital with any facility that meets its qualifying criteria.", source: "brief" },
 
   // Inference Pools / PodTorrent
@@ -105,7 +110,7 @@ export const FACTS: readonly Fact[] = [
   {
     topic: "inference",
     claim:
-      "PodTorrent is in open alpha on a testnet: inference is real, balances are testnet balances, and payouts are not switched on yet.",
+      "PodTorrent is in open alpha: inference is real and every request is metered in US dollars at the price the machine set. Payouts to operators are being switched on in stages; podtorrent.com has the current status.",
     source: "podtorrent",
     url: "https://podtorrent.com",
   },

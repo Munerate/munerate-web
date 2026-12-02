@@ -587,7 +587,8 @@ a.card:hover {
   border: 1px solid currentColor;
 }
 
-.status[data-status="live"]::before {
+.status[data-status="live"]::before,
+.status[data-status="open"]::before {
   background: var(--teal);
   border-color: var(--teal);
 }
@@ -866,77 +867,57 @@ textarea.form__input {
   padding: clamp(var(--space-6), 4vw, var(--space-12));
 }
 
-/* The banner: a slab of ink leaning forward, lettered in ground colour. */
+/* The headline of a plate: the brand's own type, large and quiet. (The class
+   is still called .banner from the first pass; it is no longer a slab.) */
 .banner {
-  --lean: -9deg;
-  display: inline-block;
   margin: 0;
-  padding: 0.16em 0.7em 0.2em 0.5em;
-  background: var(--ink);
-  color: var(--ground);
   font-weight: 700;
   font-size: var(--fs-h1);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  transform: skewX(var(--lean));
-  transform-origin: left bottom;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--ink);
   text-wrap: balance;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.banner > span {
-  display: inline-block;
-  transform: skewX(calc(var(--lean) * -0.55));
 }
 
 .banner--sm {
   font-size: var(--fs-h2);
+  letter-spacing: -0.025em;
 }
 
 .banner--xl {
   font-size: var(--fs-display);
+  letter-spacing: -0.04em;
 }
 
-.banner--accent {
-  background: var(--teal);
-  color: var(--navy);
-}
-
-/* The small label over a banner, trailing speed lines to the right. */
+/* The small label over a headline, with one engraved hairline. */
 .kicker {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
   font-size: var(--fs-meta);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--ink);
+  color: var(--ink-soft);
 }
 
 .kicker::after {
   content: "";
-  flex: 0 1 9rem;
-  height: 0.62em;
-  background: repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 0.31em);
-  mask-image: linear-gradient(to right, #000, transparent);
-  -webkit-mask-image: linear-gradient(to right, #000, transparent);
+  flex: 0 1 6rem;
+  height: 1px;
+  background: linear-gradient(to right, var(--rule-strong), transparent);
 }
 
 .kicker b {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--accent-text);
 }
 
 /* A framed plate: double rule, as on a certificate. */
 .frame {
   position: relative;
-  border: 2px solid var(--ink);
-  outline: 1px solid var(--ink);
-  outline-offset: 5px;
+  border: 1px solid var(--rule-strong);
   background: color-mix(in oklab, var(--ground) 90%, transparent);
 }
 
@@ -1022,7 +1003,6 @@ textarea.form__input {
   justify-content: space-between;
   gap: var(--space-8);
   pointer-events: none;
-  border-bottom: 3px double var(--ink);
 }
 
 .frieze > * {
@@ -1043,21 +1023,6 @@ textarea.form__input {
     order: 0;
   }
 
-  .banner,
-  .section__head .h2 {
-    --lean: -6deg;
-    max-width: calc(100% - 0.6rem);
-    font-size: clamp(1.45rem, 7.2vw, 2.4rem);
-    overflow-wrap: anywhere;
-  }
-
-  .section__head .h2 {
-    transform: skewX(-6deg);
-  }
-
-  .banner--xl {
-    font-size: clamp(1.7rem, 8.6vw, 3rem);
-  }
 }
 
 /* The cover hides the header until the reader starts down the page. */
@@ -1096,37 +1061,12 @@ textarea.form__input {
     0 0 1.3em var(--ground);
 }
 
-.page-body .section :is(.btn, .card, .status, .form, .notice, .plate, .sheet, .frame, table, .section__head .h2) {
+.page-body .section :is(.btn, .card, .status, .form, .notice, .plate, .sheet, .frame, table) {
   text-shadow: none;
 }
 
 .section__head .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  font-weight: 700;
   color: var(--accent-text);
-}
-
-.section__head .eyebrow::after {
-  content: "";
-  flex: 0 1 9rem;
-  height: 0.62em;
-  background: repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 0.31em);
-  mask-image: linear-gradient(to right, #000, transparent);
-  -webkit-mask-image: linear-gradient(to right, #000, transparent);
-}
-
-.section__head .h2 {
-  display: inline-block;
-  padding: 0.18em 0.7em 0.22em 0.5em;
-  background: var(--ink);
-  color: var(--ground);
-  text-transform: uppercase;
-  letter-spacing: -0.015em;
-  line-height: 1.06;
-  transform: skewX(-9deg);
-  transform-origin: left bottom;
 }
 
 .section__head .lede {
@@ -1139,34 +1079,4 @@ textarea.form__input {
 .page-body .prose {
   background: color-mix(in oklab, var(--ground) 90%, transparent);
   box-shadow: 0 0 0 var(--space-4) color-mix(in oklab, var(--ground) 90%, transparent);
-}
-
-.site-footer {
-  position: relative;
-}
-
-.site-footer__frieze {
-  position: absolute;
-  inset: auto 0 100% 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  pointer-events: none;
-  border-bottom: 3px double var(--ink);
-}
-
-.site-footer__frieze > :first-child {
-  width: min(40vw, 30rem);
-}
-
-.site-footer__frieze > :last-child {
-  width: min(46vw, 36rem);
-}
-
-/* Instruments keep their own ground: no paper sheets inside a plate. */
-.plate .table-scroll,
-.plate .steps,
-.plate .prose {
-  background: none;
-  box-shadow: none;
 }

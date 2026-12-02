@@ -8,7 +8,7 @@ import { PODTORRENT_URL } from "@/content/site";
 export const metadata: Metadata = {
   title: "Inference Pools — munerate",
   description:
-    "PodTorrent is Munerate's open-source inference network: independently owned machines serving open models, priced in dollars. Open alpha; payouts are not live yet.",
+    "PodTorrent is Munerate's open-source inference network: independently owned machines serving open models, priced in dollars. No token. Open source.",
 };
 
 export default function InferencePools() {
@@ -17,14 +17,15 @@ export default function InferencePools() {
       <PageHero
         scene="rack"
         sceneLabel="A GPU server rack with its sleds, fans and cabling, drawn as an engraving"
-        plate="drones"
         eyebrow="Asset class · Inference Pools"
         title="Local compute. Global inference."
         lede="PodTorrent is our open-source inference network: independently owned machines serving open models, each setting its own price in US dollars, behind one OpenAI-compatible API. No token. Paid in dollars. Open source."
       >
         <div className="btn-row">
-          <Status kind="alpha">Open alpha · testnet</Status>
-          <Status kind="roadmap">Payouts not live yet</Status>
+          <a className="btn btn--primary" href={PODTORRENT_URL} rel="noopener">
+            Run a node or buy inference ↗
+          </a>
+          <Status kind="alpha" />
         </div>
       </PageHero>
 
@@ -36,7 +37,7 @@ export default function InferencePools() {
               <h2 className="h2">Supply, then paid demand, then financing of the machines</h2>
               <p className="lede">
                 A machine has to exist and be measured before anyone can pay it, and it has to be paid before anyone
-                can lend against it. We are doing these in order and saying which step we are on.
+                can lend against it. We are doing these in order.
               </p>
             </div>
             <ol className="steps">
@@ -55,11 +56,11 @@ export default function InferencePools() {
               <li>
                 <div>
                   <h3 className="h3">
-                    Paid demand <Status kind="roadmap">Not live yet</Status>
+                    Paid demand <Status kind="alpha" />
                   </h3>
                   <p>
-                    Buyers call one OpenAI-compatible API. Today usage is metered in US dollars against testnet
-                    balances. Payouts to operators are the next switch.
+                    Buyers call one OpenAI-compatible API. Every request is metered in US dollars at the price the
+                    machine set. Payment is in dollars, never a token.
                   </p>
                 </div>
               </li>

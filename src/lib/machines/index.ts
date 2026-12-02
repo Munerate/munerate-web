@@ -2,16 +2,22 @@
  * Engraved machines — the stage.
  *
  * Framework-agnostic: give it a canvas and a scene id and it draws procedural
- * machines as a living engraving (see engrave.ts for the look, rigs.ts for
- * the machines). three.js is imported here, so a caller that loads this
- * module lazily keeps three out of the page's first load.
+ * machines as a living engraving that dissolves into the page (see engrave.ts
+ * for the look; rigs.ts and monuments.ts for what is drawn). three.js is
+ * imported here, so a caller that loads this module lazily keeps three out of
+ * the page's first load.
  *
- *   const stage = createMachineStage(canvas, { scene: "arm" });
+ *   const stage = createMachineStage(canvas, { scene: "colossus" });
  *   stage?.setProgress(0.4);   // scroll position through the section
  *   stage?.destroy();
+ *
+ * Every stage on a page draws through ONE shared WebGL context and copies its
+ * picture to its own 2D canvas, so a page can carry many stages without
+ * running into the browser's limit on live WebGL contexts.
  */
 import * as THREE from "three";
 import { createShared, type Machine, type Palette, type RGB, type Shared, type V3 } from "./engrave";
+import { city, colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
 import { arm, cell, datahall, drone, gpu, humanoid, quadruped, rack, rosette, track, tug } from "./rigs";
 
 export type { Palette, RGB } from "./engrave";
@@ -29,6 +35,17 @@ export const SCENE_IDS = [
   "parade",
   "fleet",
   "swarm",
+  "colossus",
+  "city",
+  "works",
+  "convoy",
+  "voyage",
+  "dice",
+  "ledger",
+  "exchange",
+  "trustee",
+  "sentinel",
+  "press",
 ] as const;
 
 export type SceneId = (typeof SCENE_IDS)[number];
@@ -38,6 +55,12 @@ export interface MachineStageOptions {
   /** 0 = one still frame and no loop, 1 = full motion. */
   motion?: 0 | 1;
   colors?: Palette;
+  /**
+   * The canvas is larger than the layout box it decorates (by 12% each
+   * side): keep the subject sized to the box and let the surplus be the
+   * vignette. Default false here; the React component turns it on.
+   */
+  bleed?: boolean;
 }
 
 export interface MachineStage {
@@ -47,6 +70,8 @@ export interface MachineStage {
   setProgress(progress: number): void;
   /** Pointer in -1..1 on both axes, for a little parallax. */
   setPointer(x: number, y: number): void;
+  /** A drag offset in -1..1; the view orbits toward it and eases back at 0,0. */
+  setDrag(x: number, y: number): void;
   /** Pause or resume the loop (off-screen, hidden tab). */
   setActive(active: boolean): void;
   /** Draw one frame now. */
@@ -57,6 +82,13 @@ export interface MachineStage {
 export const LIGHT_PALETTE: Palette = {
   ink: [0x0a / 255, 0x1b / 255, 0x2e / 255],
   ground: [0xf7 / 255, 0xf3 / 255, 0xe9 / 255],
+  teal: [0x10 / 255, 0xb3 / 255, 0x9e / 255],
+  mint: [0x7e / 255, 0xe6 / 255, 0xd1 / 255],
+};
+
+export const DARK_PALETTE: Palette = {
+  ink: [0xe8 / 255, 0xec / 255, 0xef / 255],
+  ground: [0x07 / 255, 0x12 / 255, 0x20 / 255],
   teal: [0x10 / 255, 0xb3 / 255, 0x9e / 255],
   mint: [0x7e / 255, 0xe6 / 255, 0xd1 / 255],
 };
@@ -99,7 +131,7 @@ export function paletteFromCss(el: HTMLElement): Palette {
 interface Camera {
   /** Angle around y from +z toward +x, radians. */
   az: number;
-  /** Elevation, radians. */
+  /** Elevation, radians (negative looks up from below). */
   el: number;
   fov: number;
   /** >1 leaves air around the subject, <1 crops into it. */
@@ -108,10 +140,23 @@ interface Camera {
   sweep: number;
   /** Shift the aim point, in units of the subject's height. */
   lift?: number;
+  /** In wide frames, how far to set the subject off-centre (+ is right), 0..1. */
+  shift?: number;
   /** Still-frame time for reduced motion: a moment when the pose reads well. */
   still: number;
   /** Pen weight for the scene: crowded or distant subjects want a finer pen. */
   pen?: number;
+}
+
+interface Fade {
+  /** World heights between which everything dissolves downward. */
+  y?: [number, number];
+  /** Where the distance fade starts and ends, in subject depths beyond its centre. */
+  depth?: [number, number];
+  /** Where the foreground fades in, in subject depths before its centre (far to near). */
+  near?: [number, number];
+  /** Floor fade radii as multiples of the subject's footprint radius. */
+  floor?: [number, number];
 }
 
 interface Placed {
@@ -121,12 +166,11 @@ interface Placed {
   scale?: number;
   /** Excluded from the camera fit (floors, far dressing). */
   dressing?: boolean;
-  /** Extra hover for placed drones. */
-  bob?: number;
 }
 
 interface SceneDef {
   camera: Camera;
+  fade?: Fade;
   build(s: Shared): Placed[];
 }
 
@@ -158,12 +202,14 @@ const SCENES: Record<SceneId, SceneDef> = {
     build: (s) => [{ m: rack(s) }, { m: rosette(s, 0.95), dressing: true }],
   },
   datahall: {
-    // One-point perspective straight down the aisle.
-    camera: cam({ az: 1.515, el: 0.045, fov: 38, margin: 0.7, sweep: 0.09, lift: -0.04, still: 1, pen: 0.8 }),
+    // One-point perspective straight down the aisle; it dissolves at every edge.
+    camera: cam({ az: 1.515, el: 0.045, fov: 38, margin: 0.6, sweep: 0.09, lift: -0.04, still: 1, pen: 0.8 }),
+    fade: { depth: [0.5, 1.5], near: [0.45, 1.0], floor: [0.5, 1.1] },
     build: (s) => [{ m: datahall(s) }],
   },
   tug: {
     camera: cam({ az: 0.66, el: 0.26, margin: 1.34, still: 1 }),
+    fade: { floor: [1.1, 2.6] },
     build: (s) => [{ m: tug(s) }, { m: track(s, 3.4, 0.5, 5), dressing: true }],
   },
   cell: {
@@ -172,8 +218,9 @@ const SCENES: Record<SceneId, SceneDef> = {
   },
   parade: {
     camera: cam({ az: 0.26, el: 0.13, fov: 20, margin: 1.03, sweep: 0.2, still: 1.3, pen: 0.72 }),
+    fade: { floor: [0.75, 1.2] },
     build: (s) => {
-      const out: Placed[] = [{ m: track(s, 12.5, 1.1, 9), dressing: true }];
+      const out: Placed[] = [{ m: track(s, 14.5, 1.1, 9), dressing: true }];
       const walkers: Array<[() => Machine, number, number]> = [
         [() => tug(s), -5.35, 0.05],
         [() => quadruped(s), -3.9, 0.25],
@@ -243,28 +290,156 @@ const SCENES: Record<SceneId, SceneDef> = {
       ].map((p, i) => {
         const d = drone(s);
         d.offset = i * 1.9;
-        return { m: d, at: [p[0]!, p[1]!, p[2]!] as V3, scale: p[3]!, rotY: i * 0.7 };
+        return { m: d, at: [p[0]!, p[1]! + 2, p[2]!] as V3, scale: p[3]!, rotY: i * 0.7 };
       }),
   },
+
+  // ---- monuments and vignettes
+
+  colossus: {
+    // From below, so it towers. The shoulders dissolve downward into the page.
+    camera: cam({ az: 0.34, el: -0.12, fov: 30, margin: 0.8, sweep: 0.26, lift: 0.2, shift: 0.5, still: 3 }),
+    fade: { y: [-0.12, 0.62] },
+    build: (s) => [{ m: colossus(s) }],
+  },
+  city: {
+    camera: cam({ az: 0.1, el: 0.03, fov: 24, margin: 0.66, sweep: 0.12, lift: 0.1, still: 4, pen: 0.8 }),
+    fade: { y: [0.0, 1.5], depth: [0.9, 2.6] },
+    build: (s) => {
+      const out: Placed[] = [{ m: city(s) }];
+      [
+        [-3.2, 4.1, 1.2],
+        [2.4, 3.3, 1.6],
+        [5.6, 4.9, 0.6],
+      ].forEach((p, i) => {
+        const d = drone(s);
+        d.offset = i * 2.3;
+        out.push({ m: d, at: p as V3, scale: 0.9, dressing: true });
+      });
+      return out;
+    },
+  },
+  works: {
+    camera: cam({ az: 0.2, el: 0.09, fov: 20, margin: 0.84, sweep: 0.16, lift: 0.22, still: 2, pen: 0.8 }),
+    fade: { depth: [3.5, 14], floor: [0.9, 1.5] },
+    build: (s) => {
+      const out: Placed[] = [
+        { m: halls(s), at: [-1.6, -0.4, -11], dressing: true },
+        { m: conveyor(s, 10.5), at: [0, 0, 1.15] },
+      ];
+      for (let i = 0; i < 5; i++) {
+        const a = arm(s, { pedestal: 0.5 });
+        a.offset = i * 2.7;
+        out.push({ m: a, at: [-3.6 + i * 1.8, 0, 0], rotY: -Math.PI / 2 });
+      }
+      return out;
+    },
+  },
+  convoy: {
+    // The column comes toward the viewer and thins into the distance.
+    camera: cam({ az: 0.7, el: 0.12, fov: 24, margin: 0.86, sweep: 0.12, lift: 0.1, still: 1, pen: 0.85 }),
+    fade: { depth: [0.25, 1.25], near: [0.75, 1.15], floor: [0.6, 1.2] },
+    build: (s) => {
+      const out: Placed[] = [{ m: track(s, 16, 0.5, 5), dressing: true }];
+      for (let i = 0; i < 7; i++) {
+        const t = tug(s);
+        t.offset = i * 0.9;
+        out.push({ m: t, at: [5.2 - i * 1.75, 0, i % 2 ? 0.06 : -0.06], scale: i % 3 === 1 ? 1.12 : 1 });
+      }
+      return out;
+    },
+  },
+  voyage: {
+    camera: cam({ az: 0.55, el: 0.13, margin: 1.06, sweep: 0.3, lift: -0.06, still: 2 }),
+    fade: { floor: [0.9, 2.3] },
+    build: (s) => [{ m: voyage(s) }],
+  },
+  dice: {
+    camera: cam({ az: 0.5, el: 0.44, margin: 1.0, sweep: 0.3, still: 6.6 }),
+    build: (s) => [{ m: dice(s) }, { m: rosette(s, 0.95, 5), dressing: true }],
+  },
+  ledger: {
+    camera: cam({ az: 0.3, el: 0.6, margin: 1.02, sweep: 0.25, still: 1.4 }),
+    build: (s) => [{ m: ledger(s) }, { m: rosette(s, 1.5, 5), dressing: true }],
+  },
+  exchange: {
+    camera: cam({ az: 0.2, el: 0.02, margin: 1.2, sweep: 0.3, still: 1 }),
+    build: (s) => [{ m: exchange(s) }],
+  },
+  trustee: {
+    camera: cam({ az: 0.32, el: 0.03, margin: 1.02, sweep: 0.3, still: 1.6 }),
+    build: (s) => [{ m: vault(s) }],
+  },
+  sentinel: {
+    camera: cam({ az: 0.5, el: 0.2, margin: 1.12, sweep: 0.35, still: 2 }),
+    fade: { floor: [1.0, 3.3] },
+    build: (s) => [{ m: sentinel(s) }],
+  },
+  press: {
+    camera: cam({ az: 0.4, el: 0.14, margin: 1.04, sweep: 0.3, still: 9 }),
+    build: (s) => [{ m: press(s) }, { m: rosette(s, 1.9, 5), dressing: true }],
+  },
 };
+
+// ----------------------------------------------------------- shared renderer
+
+interface Hub {
+  renderer: THREE.WebGLRenderer;
+  canvas: HTMLCanvasElement;
+  users: number;
+  w: number;
+  h: number;
+}
+
+let hub: Hub | null = null;
+
+function acquire(): Hub | null {
+  if (hub) {
+    hub.users++;
+    return hub;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(1);
+    renderer.autoClear = false;
+    // Colours are authored as sRGB and the shaders write them straight to the
+    // canvas, so no colour-space conversion is wanted anywhere.
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    hub = { renderer, canvas, users: 1, w: 0, h: 0 };
+    return hub;
+  } catch {
+    return null; // no WebGL2
+  }
+}
+
+function release(): void {
+  if (!hub) return;
+  hub.users--;
+  if (hub.users <= 0) {
+    hub.renderer.dispose();
+    hub.renderer.forceContextLoss();
+    hub = null;
+  }
+}
 
 // -------------------------------------------------------------------- stage
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Moments sampled to find how far a machine reaches while it works. */
 const SAMPLES = Array.from({ length: 28 }, (_, i) => i * 0.83);
+/** Each side of a bleeding canvas extends this far beyond its layout box. */
+const BLEED = 0.12;
 
 export function createMachineStage(canvas: HTMLCanvasElement, options: MachineStageOptions): MachineStage | null {
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
-  } catch {
-    return null; // no WebGL2: the caller's layout stays intact with nothing drawn
-  }
-  renderer.setClearColor(0x000000, 0);
-  renderer.sortObjects = true;
+  const ctx = canvas.getContext("2d");
+  const shared3d = ctx ? acquire() : null;
+  if (!ctx || !shared3d) return null; // layout stays intact with nothing drawn
+  const { renderer } = shared3d;
 
   const def = SCENES[options.scene];
+  const bleed = options.bleed ? 1 + 2 * BLEED : 1;
   const shared = createShared();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(def.camera.fov, 1, 0.1, 200);
@@ -279,34 +454,49 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     if (p.scale) g.scale.setScalar(p.scale);
     g.updateMatrixWorld(true);
     scene.add(g);
-    if (!p.dressing) p.m.measure(SAMPLES);
-    if (!p.dressing) fit.union(tmp.copy(p.m.bounds).applyMatrix4(g.matrixWorld));
+    if (!p.dressing) {
+      p.m.measure(SAMPLES);
+      fit.union(tmp.copy(p.m.bounds).applyMatrix4(g.matrixWorld));
+    }
   }
-  const centre = fit.getCenter(new THREE.Vector3());
+  const subject = fit.getCenter(new THREE.Vector3());
   const size = fit.getSize(new THREE.Vector3());
+  const centre = subject.clone();
   centre.y += (def.camera.lift ?? 0) * size.y;
   const corners: THREE.Vector3[] = [];
   for (let i = 0; i < 8; i++)
     corners.push(new THREE.Vector3(i & 1 ? fit.max.x : fit.min.x, i & 2 ? fit.max.y : fit.min.y, i & 4 ? fit.max.z : fit.min.z));
+
+  // Where the scene dissolves.
+  const foot = Math.hypot(size.x, size.z) / 2;
+  const floor = def.fade?.floor ?? [0.8, 1.7];
+  shared.uFadeR.value.set(subject.x, subject.z, foot * floor[0] + 0.2, foot * floor[1] + 0.9);
+  if (def.fade?.y) shared.uFadeY.value.set(def.fade.y[0], def.fade.y[1]);
+  shared.uVig.value = options.bleed ? BLEED / bleed + 0.02 : 0.07;
 
   let motion: 0 | 1 = options.motion ?? 1;
   let active = true;
   let progress = 0.5;
   let shownProgress = 0.5;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+  const drag = { x: 0, y: 0, sx: 0, sy: 0 };
   let dist = 10;
+  let shiftBy = 0;
   let time = def.camera.still;
   let last = 0;
   let raf = 0;
   let dead = false;
+  let bw = 1;
+  let bh = 1;
 
   const dir = new THREE.Vector3();
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
+  const target = new THREE.Vector3();
   const aim = (az: number, el: number) => dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 
-  /** Distance at which the subject fills the frame at the scene's base angle. */
-  function fitDistance(aspect: number): number {
+  /** Distance at which the subject fills the layout box at the scene's base angle. */
+  function fitDistance(aspect: number): void {
     aim(def.camera.az, def.camera.el);
     right.set(Math.cos(def.camera.az), 0, -Math.sin(def.camera.az));
     up.crossVectors(dir, right).normalize();
@@ -320,52 +510,81 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       hd = Math.max(hd, Math.abs(v.dot(dir)));
     }
     const t = Math.tan(THREE.MathUtils.degToRad(def.camera.fov) / 2);
-    return Math.max(hu / t, hr / (t * aspect)) * def.camera.margin + hd * 0.6;
+    dist = Math.max(hu / t, hr / (t * aspect)) * def.camera.margin * bleed + hd * 0.6;
+    // In a wide frame the subject steps aside to leave room for words.
+    const wide = clamp((aspect - 1.5) / 0.5, 0, 1);
+    shiftBy = (def.camera.shift ?? 0) * wide * Math.max(0, dist * t * aspect - hr * 1.05);
+    const reach = size.length();
+    const depth = def.fade?.depth;
+    if (depth) shared.uFadeD.value.set(dist + hd * depth[0], dist + hd * depth[1]);
+    const near = def.fade?.near;
+    if (near) shared.uFadeN.value.set(dist - hd * near[1], dist - hd * near[0]);
+    // A tight depth range keeps hidden-line removal exact on small parts.
+    camera.near = Math.max(0.05, dist - reach * 1.6);
+    camera.far = dist + reach * 3;
   }
 
-  function resize(): boolean {
+  function resize(): void {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
-    const bw = Math.round(w * dpr);
-    const bh = Math.round(h * dpr);
-    if (canvas.width === bw && canvas.height === bh) return false;
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(w, h, false);
+    // Keep any one stage's buffer within reason on very large screens.
+    dpr = Math.min(dpr, 2600 / Math.max(w, h));
+    const nw = Math.round(w * dpr);
+    const nh = Math.round(h * dpr);
+    if (canvas.width !== nw || canvas.height !== nh) {
+      canvas.width = nw;
+      canvas.height = nh;
+    }
+    if (nw === bw && nh === bh && shared.uDpr.value === dpr) return;
+    bw = nw;
+    bh = nh;
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    dist = fitDistance(camera.aspect);
-    // A tight depth range keeps hidden-line removal exact on small parts.
-    const reach = size.length();
-    camera.near = Math.max(0.05, dist - reach * 1.6);
-    camera.far = dist + reach * 2.2;
+    fitDistance(camera.aspect);
     camera.updateProjectionMatrix();
     // Line weight follows the plate size a little, so a phone-width stage is
     // not drawn with a poster's pen.
-    const k = clamp(Math.min(w, h * 1.6) / 760, 0.62, 1.2);
+    const k = clamp(Math.min(w, h * 1.6) / bleed / 760, 0.62, 1.2);
+    const pen = def.camera.pen ?? 1;
     shared.uDpr.value = dpr;
     shared.uRes.value.set(bw, bh);
-    const pen = def.camera.pen ?? 1;
-    shared.uLine.value = 1.15 * dpr * k * pen;
-    shared.uHull.value = 1.7 * dpr * k * pen;
-    return true;
+    shared.uLine.value = 1.05 * dpr * k * pen;
+    shared.uHull.value = 1.05 * dpr * k * pen;
+    shared.uPitch.value = 4.0 * clamp(k * 1.05, 0.8, 1.15);
   }
 
   function draw(): void {
-    if (dead) return;
+    if (dead || !hub) return;
     resize();
     shownProgress += (progress - shownProgress) * (motion ? 0.12 : 1);
     pointer.sx += (pointer.x - pointer.sx) * (motion ? 0.06 : 1);
     pointer.sy += (pointer.y - pointer.sy) * (motion ? 0.06 : 1);
-    const az = def.camera.az + (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07;
-    const el = def.camera.el + (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035;
+    drag.sx += (drag.x - drag.sx) * (motion ? 0.1 : 1);
+    drag.sy += (drag.y - drag.sy) * (motion ? 0.1 : 1);
+    const az = def.camera.az + (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07 - drag.sx * 0.55;
+    const el = def.camera.el + (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035 + drag.sy * 0.3;
     aim(az, el);
-    camera.position.copy(centre).addScaledVector(dir, dist);
-    camera.lookAt(centre);
+    right.set(Math.cos(az), 0, -Math.sin(az));
+    target.copy(centre).addScaledVector(right, -shiftBy);
+    camera.position.copy(target).addScaledVector(dir, dist);
+    camera.lookAt(target);
     shared.uTime.value = time;
     for (const p of placed) p.m.update(time, shownProgress);
+
+    // Draw into the shared context, then copy the picture across.
+    if (hub.w < bw || hub.h < bh) {
+      hub.w = Math.max(hub.w, bw);
+      hub.h = Math.max(hub.h, bh);
+      renderer.setSize(hub.w, hub.h, false);
+    }
+    renderer.setViewport(0, 0, bw, bh);
+    renderer.setScissor(0, 0, bw, bh);
+    renderer.setScissorTest(true);
+    renderer.clear(true, true, true);
     renderer.render(scene, camera);
+    ctx!.clearRect(0, 0, bw, bh);
+    ctx!.drawImage(hub.canvas, 0, hub.h - bh, bw, bh, 0, 0, bw, bh);
   }
 
   function frame(now: number): void {
@@ -402,12 +621,12 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     shared.uGround.value.setRGB(c.ground[0], c.ground[1], c.ground[2]);
     shared.uTeal.value.setRGB(c.teal[0], c.teal[1], c.teal[2]);
     shared.uMint.value.setRGB(c.mint[0], c.mint[1], c.mint[2]);
+    // A dark plate carries light lines: the lit side takes the weight.
+    const lum = (v: RGB) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    shared.uInvert.value = lum(c.ground) < lum(c.ink) ? 1 : 0;
     if (!raf) draw();
   }
 
-  // Colours are authored as sRGB and the shaders write them straight to the
-  // canvas, so no colour-space conversion is wanted anywhere.
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   setPalette(options.colors ?? LIGHT_PALETTE);
   schedule();
 
@@ -427,6 +646,11 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       pointer.y = clamp(y, -1, 1);
       if (!raf && active && motion) draw();
     },
+    setDrag(x, y) {
+      drag.x = clamp(x, -1, 1);
+      drag.y = clamp(y, -1, 1);
+      if (!raf && active) draw();
+    },
     setActive(a) {
       if (a === active) return;
       active = a;
@@ -438,7 +662,7 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       if (raf) cancelAnimationFrame(raf);
       ro.disconnect();
       for (const p of placed) p.m.dispose();
-      renderer.dispose();
+      release();
     },
   };
 }

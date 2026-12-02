@@ -55,12 +55,15 @@
   }
 }
 
-/* Plate I — the colossus rises behind the cover line. */
-.colossus {
+/* Plate I — the colossus turns beside the cover line, with no edge of its own. */
+/* Doubled class: the stage's own wrapper styles must not win over placement. */
+.colossus.colossus {
   position: absolute;
-  left: max(-5vw, -4rem);
-  top: 12%;
-  width: min(58vw, 54rem);
+  left: max(-4vw, -3rem);
+  top: 50%;
+  translate: 0 -50%;
+  width: min(52vw, 46rem);
+  aspect-ratio: 1 / 1;
   z-index: 0;
 }
 
@@ -81,13 +84,6 @@
 
 .slip :global(.lede) {
   margin-top: 0;
-}
-
-.rocket {
-  position: absolute;
-  right: 6vw;
-  top: 9vh;
-  width: clamp(8rem, 18vw, 17rem);
 }
 
 .for {
@@ -112,23 +108,20 @@
 .age {
   display: flex;
   flex-direction: column;
-  border: 2px solid var(--ink);
-  background: color-mix(in oklab, var(--ground) 92%, transparent);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .ageYear {
-  padding: 0.3em 0.7em;
-  background: var(--ink);
-  color: var(--ground);
-  font-weight: 700;
-  font-size: var(--fs-h3);
-  letter-spacing: 0.02em;
+  padding: var(--space-4) 0 0;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  text-align: center;
+  color: var(--accent-text);
 }
 
 .ageBody {
-  padding: var(--space-4) var(--space-4) 0;
+  padding: var(--space-2) 0 0;
   flex: 1;
 }
 
@@ -146,32 +139,25 @@
 }
 
 .ageArt {
+  aspect-ratio: 3 / 2;
+  width: 100%;
   margin-top: var(--space-4);
-  border-top: 1px solid var(--ink);
 }
 
 .today {
-  margin: var(--space-8) 0 0;
-  padding: 0.7em 1em;
-  background: var(--ink);
-  color: var(--ground);
+  margin: var(--space-12) 0 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule-strong);
   font-size: var(--fs-lede);
-  font-weight: 500;
-  text-align: center;
+  line-height: 1.4;
+  color: var(--ink);
+  max-width: 46rem;
   text-wrap: balance;
 }
 
 .today b {
-  color: var(--mint);
-  font-weight: 700;
-}
-
-.pascal {
-  position: absolute;
-  right: 0;
-  top: 4vh;
-  width: min(34vw, 30rem);
-  z-index: 0;
+  color: var(--accent-text);
+  font-weight: 500;
 }
 
 /* Plate III — the three verbs under a parade of machines. */
@@ -188,7 +174,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 3px double var(--ink);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .verbs li {
@@ -197,7 +183,7 @@
 
 .verbs li + li {
   padding-left: var(--space-8);
-  border-left: 1px solid var(--ink);
+  border-left: 1px solid var(--rule);
 }
 
 .verb {
@@ -206,7 +192,6 @@
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1;
-  text-transform: uppercase;
   color: var(--ink);
 }
 
@@ -232,11 +217,9 @@
   margin: var(--space-6) 0 0;
   padding: var(--space-4) 0 0;
   list-style: none;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--rule);
   font-size: var(--fs-small);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -264,23 +247,17 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  border: 2px solid var(--ink);
-  outline: 1px solid var(--ink);
-  outline-offset: 5px;
-  background: color-mix(in oklab, var(--ground) 90%, transparent);
-  transition:
-    outline-offset 300ms var(--ease-out),
-    border-color 300ms var(--ease-out);
+  border: 1px solid var(--rule-strong);
+  background: color-mix(in oklab, var(--ground) 72%, transparent);
+  transition: border-color 300ms var(--ease-out);
 }
 
 .class:hover {
-  outline-offset: 9px;
   border-color: var(--teal);
 }
 
 .classStage {
   aspect-ratio: 4 / 3;
-  border-bottom: 1px solid var(--ink);
 }
 
 .classBody {
@@ -312,20 +289,11 @@
   align-items: center;
 }
 
-.herald {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: min(38vw, 34rem);
-  z-index: 0;
-}
-
-.convoy {
-  width: min(48vw, 44rem);
-}
-
-.foundry {
-  width: min(44vw, 40rem);
+/* A wide band of machines in motion, bleeding off both edges of the page. */
+.frieze {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  margin-top: var(--space-12);
 }
 
 /* Plate VII — research under the watchers. */
@@ -334,31 +302,6 @@
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--space-12);
   align-items: start;
-}
-
-.watchers {
-  position: absolute;
-  right: 3vw;
-  bottom: 0;
-  width: min(19vw, 17rem);
-  z-index: 0;
-}
-
-.skyline {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: min(46vw, 40rem);
-  z-index: 0;
-}
-
-/* Plate VIII — the works, behind the audience doors. */
-.works {
-  width: min(52vw, 46rem);
-}
-
-.arms {
-  width: min(36vw, 32rem);
 }
 
 @media (max-width: 1000px) {
@@ -372,12 +315,13 @@
 }
 
 @media (max-width: 860px) {
-  .colossus {
+  .colossus.colossus {
     position: relative;
-    left: -8vw;
+    left: 0;
     top: auto;
-    width: 116vw;
-    margin-bottom: var(--space-6);
+    translate: none;
+    width: 100%;
+    margin-bottom: calc(var(--space-8) * -1);
   }
 
   .plateOne {
@@ -385,17 +329,9 @@
     max-width: none;
   }
 
-  .rocket,
-  .pascal,
-  .herald,
-  .watchers {
-    display: none;
-  }
 
-  .skyline {
-    position: relative;
-    width: 100%;
-    margin-top: var(--space-8);
+  .frieze {
+    aspect-ratio: 16 / 9;
   }
 
   .verbs {
@@ -406,7 +342,7 @@
   .verbs li + li {
     padding: var(--space-6) 0;
     border-left: 0;
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule);
   }
 
   .verbs li:first-child {
@@ -422,12 +358,6 @@
     grid-template-columns: 1fr;
   }
 
-  .convoy,
-  .foundry,
-  .works,
-  .arms {
-    width: 100%;
-  }
 }
 
 @media (max-width: 560px) {

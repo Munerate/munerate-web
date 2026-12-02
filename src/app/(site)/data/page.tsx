@@ -14,9 +14,8 @@ export default function Data() {
   return (
     <>
       <PageHero
-        scene="gpu"
-        sceneLabel="A GPU sled opened up to show its parts, drawn as an engraving"
-        plate="pascal"
+        scene="press"
+        sceneLabel="A rose-engine lathe cutting a guilloché pattern"
         eyebrow="Data"
         title="From a machine's log to a number an underwriter can use"
         lede="The product is the record. This page says what goes into it, who can read which part, and what happens to it on the way to a credit or insurance decision."
@@ -66,7 +65,7 @@ export default function Data() {
                     <th scope="row">Compute</th>
                     <td>Telemetry shared by the facility from its own machines.</td>
                     <td>
-                      <Status kind="discussion" />
+                      <Status kind="open" />
                     </td>
                   </tr>
                 </tbody>

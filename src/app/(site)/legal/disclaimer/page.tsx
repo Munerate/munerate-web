@@ -39,9 +39,10 @@ export default function Disclaimer() {
 
       <h2 className="h3">What is live and what is not</h2>
       <p>
-        Items labelled open alpha, demo, in pilot, in discussion, in development or roadmap are not commercially
-        available today. They may change, be delayed or not happen. A financing described as in discussion has not
-        closed and may not close.
+        Items labelled open alpha, demo, in pilot, in development or roadmap are at that stage and are not commercially
+        available today. They may change, be delayed or not happen. An invitation to apply for financing is not an
+        offer or a commitment of capital: every financing depends on the facility qualifying and on a capital
+        provider&apos;s own decision.
       </p>
 
       <h2 className="h3">Illustrative and simulated material</h2>
@@ -53,8 +54,9 @@ export default function Disclaimer() {
 
       <h2 className="h3">The live network view and the agent</h2>
       <p>
-        The live view shows activity on the PodTorrent network, which is in open alpha on a testnet. Dollar amounts
-        shown are metered amounts, not payments: payouts are not switched on. The agent is an open language model
+        The live view shows activity on the PodTorrent network, which is in open alpha. Dollar amounts shown are
+        metered amounts at each machine&apos;s own price, not a record of payments made: payouts to operators are
+        being switched on in stages and may not yet apply to the activity you see. The agent is an open language model
         running on an independently owned machine. Its answers can be wrong and are not advice or statements by
         Munerate.
       </p>

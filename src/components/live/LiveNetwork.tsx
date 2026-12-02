@@ -23,8 +23,9 @@ import styles from "./LiveNetwork.module.css";
  * from their own stream; everything else comes from the network feed.
  *
  * Truth rules this component keeps:
- *   - PodTorrent is in open alpha on a testnet. Amounts are metered and not
- *     paid out: the words are "metered, not yet paid out", never "earning".
+ *   - Amounts are what the network metered. The word is "metered", never
+ *     "earning" or "paid": the copy must hold before and after PodTorrent
+ *     payouts go live, and the legal disclaimer carries the payout status.
  *   - When the feed is not there the panel says "not connected". A simulated
  *     request is only ever played on request and is labelled as such.
  *   - With motion reduced nothing travels; the still picture, the readout
@@ -114,7 +115,7 @@ export default function LiveNetwork() {
         setAnnounce(
           call.ok
             ? `${call.simulated ? "Simulated request" : "Request"} finished on ${call.machine}: ${fmtCount(call.tokens)} tokens in ${secs(call.ms)}${
-                call.usd ? `, ${usdFine(call.usd)} metered, not yet paid out` : ""
+                call.usd ? `, ${usdFine(call.usd)} metered` : ""
               }.`
             : `${call.simulated ? "Simulated request" : "Request"} failed on ${call.machine}.`,
         );
@@ -318,7 +319,7 @@ export default function LiveNetwork() {
             <dd className="num">{fmtCount(s.tokens)}</dd>
           </div>
           <div className={styles.money}>
-            <dt>Metered, not yet paid out</dt>
+            <dt>Metered, US dollars</dt>
             <dd className="num">{usdFine(s.usd)}</dd>
           </div>
         </dl>
@@ -496,8 +497,7 @@ export default function LiveNetwork() {
         ) : null}
 
         <p className={styles.foot}>
-          PodTorrent is in open alpha on a testnet. Amounts are metered in US dollars at each machine’s own price and are not
-          yet paid out. Machines are shown under opaque ids; operators are not named. Counts, timings and costs are the
+          PodTorrent is in open alpha. Amounts are metered in US dollars at each machine’s own price. Machines are shown under opaque ids; operators are not named. Counts, timings and costs are the
           network’s own. In the picture a particle can stand for several tokens, and how fast it crosses is fixed.
         </p>
       </div>

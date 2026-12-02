@@ -22,7 +22,7 @@ export default async function AccessPage({ params }: { params: Params }) {
 
   return (
     <>
-      <PageHero plate="works"
+      <PageHero
         eyebrow={audience.who} title={audience.title} lede={audience.intro} />
       <div className="page-body">
         <section className="section">

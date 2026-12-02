@@ -26,15 +26,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F7F3E9" },
-    { media: "(prefers-color-scheme: dark)", color: "#071220" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#071220",
+  colorScheme: "dark light",
 };
 
-// Applies the stored theme before first paint so there is no light flash.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("munerate-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}`;
+// Dark (the engraver's plate) is the default; "light" is remembered if chosen.
+// Applied before first paint so there is no flash.
+const THEME_SCRIPT = `try{if(localStorage.getItem("munerate-theme")!=="light")document.documentElement.dataset.theme="dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

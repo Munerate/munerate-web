@@ -968,7 +968,7 @@ export function createFlow(o: FlowOptions): FlowView {
         // Where names are tight the id alone is the name.
         const name = machineName(n.id, n.label);
         text(fit(p.label < 96 ? name.replace(/^Machine /, "") : name, 11, p.label), p.x, y, p.engaged ? pal.ink : pal.other, 11, { alpha: dim });
-        // What this website's requests have run up on it — metered at its price, not paid out — takes the last line.
+        // What this website's requests have run up on it — metered at its price — takes the last line.
         const metered = m?.metered ? `metered ${usdFine(m.metered)}` : "";
         const extra: { s: string; money?: boolean }[] = [];
         const second = n.layers ? `layers ${n.layers[0]}–${n.layers[1]}` : offline ? "offline" : shortModel(n.model);

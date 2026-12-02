@@ -48,7 +48,7 @@ export const STATUS = {
   alpha: "Open alpha",
   demo: "Demo",
   pilot: "In pilot",
-  discussion: "In discussion",
+  open: "Applications open",
   development: "In development",
   roadmap: "Roadmap",
   illustrative: "Illustrative",

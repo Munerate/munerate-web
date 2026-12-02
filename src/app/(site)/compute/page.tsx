@@ -36,13 +36,15 @@ export default function Compute() {
       <PageHero
         scene="datahall"
         sceneLabel="A row of GPU racks receding down a data hall, drawn as an engraving"
-        plate="herald"
         eyebrow="Asset class · Compute"
         title="Financing and insurance for GPU clusters and data centres"
         lede="A cluster is a machine that earns under contract and wears out on a schedule nobody agrees on. We make both visible to the people who finance and insure it."
       >
         <div className="btn-row">
-          <Status kind="discussion">First financing in discussion</Status>
+          <Link className="btn btn--primary" href="/access/owners">
+            Get your cluster financed
+          </Link>
+          <Status kind="open">Financing applications open</Status>
         </div>
       </PageHero>
 
@@ -75,17 +77,22 @@ export default function Compute() {
         <section className="section">
           <div className="wrap">
             <div className="section__head" data-field-quiet>
-              <p className="eyebrow">Where this stands</p>
-              <h2 className="h2">One financing in discussion. No facility is named.</h2>
+              <p className="eyebrow">Financing is open</p>
+              <h2 className="h2">Bring us your cluster. The test is the same for everyone.</h2>
             </div>
             <div className="prose">
               <p>
-                One data-centre financing is in discussion. We do not name the facility, the lender or anyone else
-                involved, and we will not until every party agrees to it.
+                We place capital with any facility that qualifies. Tell us what you run and what you need, and we
+                will tell you where it stands: whether it can be placed and what a lender would need to see.
               </p>
               <p>
-                We will place capital with any facility that qualifies, and the test is the same for everyone. Tell
-                us what you run and we will tell you where it stands.
+                Every financing is handled in confidence. We do not name a facility, a lender or anyone else involved
+                unless every party agrees to it.
+              </p>
+              <p>
+                <Link className="link" href="/access/owners">
+                  Apply for financing →
+                </Link>
               </p>
             </div>
           </div>

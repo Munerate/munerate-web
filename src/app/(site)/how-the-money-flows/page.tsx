@@ -23,9 +23,8 @@ export default function HowTheMoneyFlows() {
   return (
     <>
       <PageHero
-        scene="tug"
-        sceneLabel="An autonomous tug hauling a load, drawn as an engraving"
-        plate="convoy"
+        scene="trustee"
+        sceneLabel="A vault door whose bolts turn"
         eyebrow="How the money flows"
         title="We instruct. We never hold."
         lede="Munerate is a rail, not a balance sheet. Capital goes from the people who provide it to the people who own machines, and repayments come back through an account a trustee controls. We sit beside that path, not on it."
