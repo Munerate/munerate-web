@@ -4,8 +4,8 @@ import { sentIssues } from "@/lib/research/public";
 
 /**
  * The most recent sent issue, for the homepage and the research index.
- * With nothing sent, or no database, it says so in one line: it never shows
- * placeholder research.
+ * With nothing sent, or no database, it renders nothing: no placeholder
+ * research and no apology for its absence.
  */
 export async function LatestIssue() {
   let latest = null;
@@ -15,12 +15,7 @@ export async function LatestIssue() {
     latest = null;
   }
 
-  if (!latest)
-    return (
-      <p className="muted" style={{ margin: 0, maxWidth: "var(--measure)", lineHeight: 1.55 }}>
-        The first issue is in preparation. Nothing has been published yet; subscribe to receive it when it is.
-      </p>
-    );
+  if (!latest) return null;
 
   return (
     <Link className="card" href={`/research/issues/${latest.n}`}>

@@ -32,7 +32,7 @@ export default async function Issues() {
                 ))}
               </div>
             ) : (
-              <p className="muted">The first issue is in preparation. Nothing has been sent yet.</p>
+              <p className="muted">Issues are sent by email to subscribers and archived here.</p>
             )}
             <p className="small" style={{ marginTop: "var(--space-8)" }}>
               <Link className="link" href="/research#subscribe">

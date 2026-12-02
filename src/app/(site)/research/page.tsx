@@ -5,7 +5,6 @@ import { LatestIssue } from "@/components/research/LatestIssue";
 import { SubscribeForm } from "@/components/research/SubscribeForm";
 import styles from "@/components/research/research.module.css";
 import { PageHero } from "@/components/site/PageHero";
-import { Status } from "@/components/site/Status";
 import { Todo } from "@/components/site/Todo";
 import { publishedPages } from "@/lib/research/public";
 import { WATCHLIST } from "@/lib/research/watchlist";
@@ -113,10 +112,7 @@ export default async function Research() {
                 is stated about any company until its page has been reviewed and published.
               </p>
               <p className="small muted" style={{ marginTop: "var(--space-4)" }}>
-                <Status kind="development">In preparation</Status>{" "}
-                <span style={{ marginLeft: "var(--space-3)" }}>
-                  Coverage list: <Todo id="research-watchlist" />
-                </span>
+                Coverage list: <Todo id="research-watchlist" />
               </p>
             </div>
             {(["Neocloud", "Hyperscaler"] as const).map((group) => (
@@ -129,7 +125,7 @@ export default async function Research() {
                         {live.has(c.slug) ? <Link href={`/research/${c.slug}`}>{c.name}</Link> : c.name}{" "}
                         <span className={styles.ticker}>{c.ticker}</span>
                       </span>
-                      <span className="small muted">{live.has(c.slug) ? "Published" : "Not yet published"}</span>
+                      {live.has(c.slug) ? <span className="small muted">Published</span> : null}
                     </li>
                   ))}
                 </ul>

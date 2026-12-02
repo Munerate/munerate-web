@@ -12,7 +12,7 @@ export function Disclosure({ updatedAt }: { updatedAt?: number }) {
         <p key={i}>{i === 0 ? <strong>{line}</strong> : line}</p>
       ))}
       <p>
-        {updatedAt ? `Last updated ${formatDate(updatedAt)}. ` : "Nothing has been published yet. "}
+        {updatedAt ? `Last updated ${formatDate(updatedAt)}. ` : ""}
         Found an error? <Link className="link" href="/research/corrections">Send a correction</Link>.
       </p>
     </aside>
