@@ -31,6 +31,10 @@ interface Props {
  * frame and no loop. Without WebGL2 nothing is drawn and the layout holds.
  * All stages on a page share one WebGL context.
  */
+/** Distance of the stage's centre from the middle of the screen, as a fraction of viewport height. */
+const FORM_NEAR = 0.1; // fully formed within this
+const FORM_FAR = 0.3; // still the first shape beyond this
+
 export function MachineStage({ scene, className, label, bleed = true, interactive = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,12 +62,13 @@ export function MachineStage({ scene, className, label, bleed = true, interactiv
       const r = wrap.getBoundingClientRect();
       const vh = window.innerHeight || 1;
       stage.setProgress((vh - r.top) / (vh + r.height));
-      // How much of the box is inside the viewport: rising as it comes in
-      // from below, 1 while the whole box is on screen, falling as it leaves
-      // through the top. (A box taller than the viewport counts as wholly in
-      // once it covers the screen.)
-      const h = Math.min(r.height, vh) || 1;
-      const visible = Math.max(0, Math.min(1, (vh - r.top) / h, r.bottom / h));
+      // How settled the box is in the middle of the screen: 0 while its
+      // centre is more than FORM_FAR of the viewport height from the middle
+      // (arriving or leaving, in either direction), 1 once it is within
+      // FORM_NEAR. Scenes that form on scroll (the Vitruvian) hold their
+      // first shape outside that band and change inside it.
+      const off = Math.abs(r.top + r.height / 2 - vh / 2) / vh;
+      const visible = Math.max(0, Math.min(1, (FORM_FAR - off) / (FORM_FAR - FORM_NEAR)));
       stage.setVisibility(visible);
       wrap.dataset.visible = visible.toFixed(2);
     };

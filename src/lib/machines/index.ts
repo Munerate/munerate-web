@@ -599,14 +599,14 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
   let formedness = forms ? 0 : 1;
   let intro = -1; // seconds into a first formation that began on screen
   const shape = (v: number) => {
-    // The first form sits in the middle band of the stage, so nothing
-    // changes until that band is on screen (a little over half the box in
-    // view, from either edge). The change then runs over the remaining
-    // scroll and completes just before the box is wholly inside, so the
-    // follow has landed by the time it is.
-    const x = clamp((v - 0.56) / 0.4, 0, 1);
+    // `v` is how settled the stage is in the middle of the screen (0 = still
+    // arriving or leaving, 1 = centred; MachineStage computes it). The card
+    // is held while the stage comes on and goes off, and the change happens
+    // as it lands in the centre.
+    const x = clamp(v, 0, 1);
     return x * x * (3 - 2 * x);
   };
+
 
   const dir = new THREE.Vector3();
   const right = new THREE.Vector3();
