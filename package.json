@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/score/score.test.mjs src/lib/simulator/finance.test.mjs && esbuild src/lib/research/tests/core.test.mjs --bundle --platform=node --format=esm --log-level=error --outfile=node_modules/.cache/munerate/research.test.mjs && node --test node_modules/.cache/munerate/research.test.mjs",
+    "test": "node --test src/lib/score/score.test.mjs src/lib/simulator/finance.test.mjs src/lib/twin/twin.test.mjs && esbuild src/lib/research/tests/core.test.mjs --bundle --platform=node --format=esm --log-level=error --outfile=node_modules/.cache/munerate/research.test.mjs && node --test node_modules/.cache/munerate/research.test.mjs",
     "proto:build": "esbuild src/lib/guilloche/index.ts --bundle --format=esm --target=es2022 --outfile=prototype/dist/field.js",
     "proto": "npm run proto:build && serve . -l 4173",
     "shot": "node scripts/shot.mjs"
