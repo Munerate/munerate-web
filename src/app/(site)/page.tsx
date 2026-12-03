@@ -144,7 +144,7 @@ const CLASSES: Array<{
   status: StatusKey;
   statusText: string;
   text: string;
-  scene: "datahall" | "rack" | "fleet";
+  scene: "datahall" | "rack" | "arm";
   label: string;
 }> = [
     {
@@ -161,8 +161,8 @@ const CLASSES: Array<{
       href: "/inference-pools",
       no: "II",
       name: "Inference Pools",
-      status: "alpha",
-      statusText: "Open alpha",
+      status: "open",
+      statusText: "Connect your machine now",
       text: "PodTorrent, our open-source inference network. Supply first, then paid demand, then financing of the machines. No token. Paid in dollars.",
       scene: "rack",
       label: "A GPU server rack with its sleds and fans, drawn as an engraving",
@@ -171,11 +171,11 @@ const CLASSES: Array<{
       href: "/physical-ai",
       no: "III",
       name: "Physical AI",
-      status: "demo",
-      statusText: "Demo",
-      text: "Robots. A 300 to 850 credit score from work records, risk priced by zone for insurance, advances against verified work, and a factory twin.",
-      scene: "fleet",
-      label: "A humanoid, a quadruped, robot arms and drones, drawn as an engraving",
+      status: "open",
+      statusText: "Now financing robot lines",
+      text: "Industrial robots. A twin of the production line, a dollar value on every robot, financing against the line, and an indicative insurance view.",
+      scene: "arm",
+      label: "A six-axis industrial robot arm at work, drawn as an engraving",
     },
   ];
 

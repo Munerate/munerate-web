@@ -25,7 +25,7 @@ export default function InferencePools() {
           <a className="btn btn--primary" href={PODTORRENT_URL} rel="noopener">
             Run a node or buy inference ↗
           </a>
-          <Status kind="alpha" />
+          <Status kind="open">Connect your machine now</Status>
         </div>
       </PageHero>
 

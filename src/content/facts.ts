@@ -191,7 +191,12 @@ export const FACTS: readonly Fact[] = [
   },
   { topic: "physical", claim: "Robot risk is priced by zone for insurance.", source: "brief" },
   { topic: "physical", claim: "Advances can be made against verified robot work.", source: "brief" },
-  { topic: "physical", claim: "The Physical AI work includes a factory twin for industrial robots. Its status has not been published.", source: "brief" },
+  {
+    topic: "physical",
+    claim:
+      "For industrial robots, Munerate builds a twin of the production line with a dollar value on every robot, financing against the line and an indicative insurance view. Financing applications for robot lines are open: owners apply through the owners form.",
+    source: "brief",
+  },
   {
     topic: "physical",
     claim: "Munerate showed a live robot demo at the Robots & Beers meetup in Hong Kong on 12 November 2026. It was a demo.",

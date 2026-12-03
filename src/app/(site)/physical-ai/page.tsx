@@ -9,21 +9,21 @@ import { SCORE_METHOD } from "@/lib/score";
 export const metadata: Metadata = {
   title: "Physical AI — munerate",
   description:
-    "Credit ratings for robots: a 300 to 850 score from work records, risk priced by zone for insurance, advances against verified work, and a factory twin for industrial robots.",
+    "Industrial robots as a financeable asset: a twin of the production line, a dollar value on every robot, financing against the line and an indicative insurance view.",
 };
 
 export default function PhysicalAI() {
   return (
     <>
       <PageHero
-        scene="fleet"
-        sceneLabel="A humanoid, a quadruped, robot arms and drones at work, drawn as an engraving"
+        scene="arm"
+        sceneLabel="A six-axis industrial robot arm at work, drawn as an engraving"
         eyebrow="Asset class · Physical AI"
-        title="A robot's work record is a credit file"
-        lede="A robot that works leaves a record: what it did, where, and what went wrong. We turn that record into a score a lender can read and a risk an insurer can price."
+        title="A robot on the line is an asset you can finance"
+        lede="An industrial robot leaves a record of every shift it works. We turn that record into a twin of the line, a dollar value on every robot, financing against it and an indicative insurance view."
       >
         <div className="btn-row">
-          <Status kind="demo">Shown as a demo · Hong Kong, 12 Nov 2026</Status>
+          <Status kind="open">Now financing robot lines</Status>
         </div>
       </PageHero>
 
