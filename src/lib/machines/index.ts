@@ -362,7 +362,7 @@ const SCENES: Record<SceneId, SceneDef> = {
     // The frame is the middle of the city: in a wide frieze the whole
     // skyline shows, in a tall frame its ends run out into the vignette.
     camera: cam({ az: 0.1, el: 0.075, fov: 24, margin: 0.92, sweep: 0.1, lift: 0.0, still: 4, pen: 0.8, relief: 0.6, pitch: 0.85 }),
-    fade: { y: [-1.4, 0.25], depth: [0.6, 3.2], floor: [1.5, 2.8] },
+    fade: { y: [-1.4, 0.25], depth: [0.6, 4.4], floor: [1.5, 2.8] },
     fit: CITY_FIT,
     build: (s) => city(s).map((m, i) => ({ m, dressing: i > 0 })),
   },

@@ -119,7 +119,7 @@ const SOLID_VERT = /* glsl */ `
  * detuned family enters in shade and makes moiré with the first. The whole
  * set crawls slowly, like the field behind it.
  */
-const SOLID_FRAG = /* glsl */ `
+export const SOLID_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
   uniform vec3 uGround;
@@ -219,7 +219,7 @@ const HULL_VERT = /* glsl */ `
   }
 `;
 
-const HULL_FRAG = /* glsl */ `
+export const HULL_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
   ${FADE_CHUNK}
@@ -280,7 +280,7 @@ const LINE_VERT = /* glsl */ `
   }
 `;
 
-const LINE_FRAG = /* glsl */ `
+export const LINE_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
   uniform vec3 uTeal;
@@ -587,25 +587,17 @@ export class Builder {
     }
   }
 
+  /** The accumulated arrays, for anything that draws them its own way. */
+  raw(): Raw {
+    return { pos: this.pos, nor: this.nor, sno: this.sno, lk: this.lk, acc: this.acc, ph: this.ph, idx: this.idx, ls: this.ls, le: this.le, ll: this.ll, lw: this.lw, lc: this.lc };
+  }
+
   build(shared: Shared): Machine {
-    return new Machine(this, shared, {
-      pos: this.pos,
-      nor: this.nor,
-      sno: this.sno,
-      lk: this.lk,
-      acc: this.acc,
-      ph: this.ph,
-      idx: this.idx,
-      ls: this.ls,
-      le: this.le,
-      ll: this.ll,
-      lw: this.lw,
-      lc: this.lc,
-    });
+    return new Machine(this, shared, this.raw());
   }
 }
 
-interface Raw {
+export interface Raw {
   pos: number[];
   nor: number[];
   sno: number[];

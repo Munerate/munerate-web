@@ -10,12 +10,13 @@
  * Every form is an archetype drawn from a vocabulary, never a likeness of a
  * particular building. Nothing here is named.
  *
- * Three machines: the static city (everything merged, nearest to farthest),
- * the traffic (flying cars, airships, drones, a train) and the lifts
- * (elevator pods and their dwell marks). Nine draw calls in all.
+ * Two drawables: the static city (everything merged, nearest to farthest)
+ * and the swarm — every mover in the sky, on the rails and on the lift
+ * guides, posed from one texture. Six draw calls in all.
  */
 import * as THREE from "three";
-import { Builder, L_FAINT, L_HAIR, L_INK, L_TEAL, LIGHT, TEAL, type Link, type Machine, type Opt, type Shared, type V3 } from "./engrave";
+import { Builder, L_FAINT, L_HAIR, L_INK, L_TEAL, LIGHT, TEAL, type Drawable, type Link, type Machine, type Opt, type Raw, type Shared, type V3 } from "./engrave";
+import { Swarm, type Mover, type Pose } from "./swarm";
 
 const TAU = Math.PI * 2;
 const PI = Math.PI;
@@ -959,7 +960,7 @@ const STREETS = [-9.8, -5.6, -1.55, 2.2] as const;
 /** The frame the camera is fitted to: the middle of the city. */
 export const CITY_FIT: [V3, V3] = [
   [-7.4, 0, -8],
-  [7.4, 8.6, 2],
+  [7.4, 9.5, 2],
 ];
 
 interface Lift {
@@ -969,29 +970,47 @@ interface Lift {
   side: number;
   y0: number;
   y1: number;
+  /** Runs the full height without stopping. */
+  express: boolean;
 }
 
-function buildStatic(shared: Shared): { m: Machine; traffic: Lane[]; lifts: Lift[]; rail: (u: number) => V3 } {
+/** A landing pad: where it is, and which way its dwell mark is drawn. */
+type Pad = V3;
+
+interface City {
+  m: Machine;
+  traffic: Lane[];
+  lifts: Lift[];
+  pads: Pad[];
+  rails: Array<(u: number) => V3>;
+}
+
+function buildStatic(shared: Shared): City {
   const b = new Builder();
   const B = b.base;
   const obstacles: Obstacle[] = [];
   const lifts: Lift[] = [];
   const lot = (layer: number, x: number, s: number, dz = 0) => new Lot(b, x, LAYERS[layer]!.z + dz, s, LAYERS[layer]!.lw, obstacles);
   /** A lift beside a building: local x of the guide, and its travel in local heights. */
-  const lift = (L: Lot, x: number, z: number, y0: number, y1: number) => lifts.push({ x: L.X + x * L.s, z: L.Z + z * L.s, side: -Math.sign(x), y0: y0 * L.s, y1: y1 * L.s });
+  const lift = (L: Lot, x: number, z: number, y0: number, y1: number, express = false) => lifts.push({ x: L.X + x * L.s, z: L.Z + z * L.s, side: -Math.sign(x), y0: y0 * L.s, y1: y1 * L.s, express });
   let L: Lot;
 
   // ---- the far layer: tall, plain, fine.
-  slab(lot(0, -14.6, 1.5), 1.1, 3.6, 0.7);
+  slab((L = lot(0, -14.6, 1.5)), 1.1, 3.6, 0.7);
+  lift(L, 0.75, 0.3, 0.3, 3.4);
   supertall((L = lot(0, -11.6, 1.5)), 0.8, 6.2);
-  stepTower(lot(0, -8.6, 1.5), 1.5, 4.6);
+  lift(L, -0.62, 0.3, 0.3, 4.0);
+  stepTower((L = lot(0, -8.6, 1.5)), 1.5, 4.6);
+  lift(L, -0.95, 0.3, 0.3, 2.9);
   pyramid(lot(0, -4.6, 1.5, -1.6), 3.6, 2.5);
   twist((L = lot(0, -0.9, 1.5)), 0.95, 5.6, 1.5);
   lift(L, 0.75, 0.3, 0.3, 5.0);
   domeHall(lot(0, 2.4, 1.5), 1.8, 3.2, "onion", false);
   fluid((L = lot(0, 5.6, 1.5)), 0.72, 7.2, 0, { lean: [-0.04, 0], ph: 1.2 });
+  lift(L, 0.98, 0.3, 0.3, 6.4, true);
   diagrid(lot(0, 8.9, 1.5), 0.6, 4.8);
   deco((L = lot(0, 11.7, 1.5)), 1.2, 5.6);
+  lift(L, 0.78, 0.3, 0.3, 4.3);
   pagoda(lot(0, 14.6, 1.5), 7, 1.0, 0.5);
 
   // ---- the third layer: the high towers.
@@ -1018,16 +1037,20 @@ function buildStatic(shared: Shared): { m: Machine; traffic: Lane[]; lifts: Lift
       }
   fluid((L = lot(1, 0.2, 1.2)), 0.62, 7.4, 0, { lean: [0.045, 0], ph: 2.1 });
   lift(L, -0.82, 0.3, 0.3, 5.6);
+  lift(L, 0.86, 0.3, 0.3, 6.6, true);
   deco((L = lot(1, 2.9, 1.2)), 1.05, 5.2);
+  lift(L, 0.68, 0.3, 0.3, 3.6);
   screenTower((L = lot(1, 5.4, 1.2)), 0.95, 5.6);
   lift(L, 0.68, 0.3, 0.3, 4.6);
   pagoda(lot(1, 7.9, 1.2), 9, 0.95, 0.5);
   supertall((L = lot(1, 10.3, 1.2)), 0.7, 6.9);
   lift(L, -0.6, 0.3, 0.3, 4.0);
+  lift(L, 0.62, 0.3, 0.3, 5.9, true);
   shikhara(lot(1, 12.8, 1.2), 1.1, 4.0);
 
   // ---- the second layer.
-  slab(lot(2, -12.4, 1), 0.9, 2.6, 0.6);
+  slab((L = lot(2, -12.4, 1)), 0.9, 2.6, 0.6);
+  lift(L, 0.6, 0.3, 0.3, 2.5);
   shikhara(lot(2, -10.3, 1), 1.0, 3.9);
   pylonTower((L = lot(2, -7.7, 1)), 1.2, 4.6);
   lift(L, 0.82, 0.35, 1.3, 4.4);
@@ -1047,7 +1070,8 @@ function buildStatic(shared: Shared): { m: Machine; traffic: Lane[]; lifts: Lift
   lift(L, -0.84, 0.3, 0.3, 3.2);
   domeHall(lot(2, 5.6, 1), 1.35, 3.4, "onion", false);
   cantilever(lot(2, 8.0, 1), 1.1, 4.4);
-  deco(lot(2, 10.3, 1), 0.95, 4.9);
+  deco((L = lot(2, 10.3, 1)), 0.95, 4.9);
+  lift(L, 0.62, 0.3, 0.3, 3.4);
   hall(lot(2, 12.8, 1.1), 1.7);
 
   // ---- the near layer: low, so the city stands behind it.
@@ -1083,7 +1107,8 @@ function buildStatic(shared: Shared): { m: Machine; traffic: Lane[]; lifts: Lift
   const bell = (w: number, p = 0.5) => (u: number) => w * Math.pow(Math.max(0, sin(PI * u)), p) + 0.002;
   const rail = along(-13.5, 13.5, STREETS[2], 1.25, 0.75, 0.6, 0.2);
   ribbon(b, rail, { seg: 220, width: bell(0.26, 0.4), arch: 0.2, strands: 4, waves: 14, lw: 0.9 });
-  ribbon(b, along(-14, 14, STREETS[1], 2.9, 1.5, 2.3), { seg: 200, width: bell(0.5), arch: 0.35, strands: 5, waves: 10, lw: 0.75 });
+  const rail2 = along(-14, 14, STREETS[1], 2.9, 1.5, 2.3);
+  ribbon(b, rail2, { seg: 200, width: bell(0.5), arch: 0.35, strands: 5, waves: 10, lw: 0.75 });
   ribbon(b, along(-15, 15, STREETS[0], 4.6, 1.9, 4.1, 0.3), { seg: 180, width: bell(0.7), arch: 0.4, strands: 5, waves: 8, lw: 0.55 });
   // A canopy flowing along the feet of the near layer.
   ribbon(b, along(-9.5, 9.5, 1.75, 0.16, 0.1, 1.4, 0.1), { seg: 160, width: bell(0.2, 0.6), arch: 0.5, strands: 3, waves: 12, lw: 0.9 });
@@ -1117,6 +1142,23 @@ function buildStatic(shared: Shared): { m: Machine; traffic: Lane[]; lifts: Lift
   bridge([-5.3, 4.4, LAYERS[1]!.z], [-7.9, 4.0, LAYERS[1]!.z], 0.4, 0.08, 0.64);
   bridge([8.0, 3.2, LAYERS[2]!.z], [10.3, 3.0, LAYERS[2]!.z], 0.3, 0.07, 0.8);
 
+  // ---- landing pads on a handful of roofs and on two skybridges.
+  const pads: Pad[] = [
+    [-7.7, 4.83, LAYERS[2]!.z],
+    [-12.68, 2.76, LAYERS[2]!.z],
+    [8.0, 4.42, LAYERS[2]!.z],
+    [4.35, 3.04, LAYERS[2]!.z],
+    [4.5, 1.19, LAYERS[3]!.z],
+    [1.75, 5.04, LAYERS[1]!.z],
+  ];
+  for (const [x, y, z] of pads) {
+    b.cyl(B, 0.2, 0.02, { at: [x, y, z], seg: 14, edges: false });
+    b.circle(B, 0.2, { at: [x, y + 0.012, z], w: 0.6, seg: 18 });
+    b.circle(B, 0.12, { at: [x, y + 0.012, z], w: 0.4, col: L_FAINT, seg: 14 });
+    b.line(B, [[x - 0.07, y + 0.012, z], [x + 0.07, y + 0.012, z]], { w: 0.4 });
+    b.line(B, [[x, y + 0.012, z - 0.07], [x, y + 0.012, z + 0.07]], { w: 0.4 });
+  }
+
   // ---- the water: wave-lines, widening toward the viewer.
   for (let i = 0; i < 15; i++) {
     const z = 2.0 + i * 0.26 * (1 + i * 0.07);
@@ -1146,7 +1188,7 @@ function buildStatic(shared: Shared): { m: Machine; traffic: Lane[]; lifts: Lift
     b.line(B, pts, { w: 0.4, col: L_HAIR, closed: true });
   }
 
-  return { m: b.build(shared), traffic, lifts, rail };
+  return { m: b.build(shared), traffic, lifts, pads, rails: [rail, rail2] };
 }
 
 // --------------------------------------------------------------- the traffic
@@ -1157,6 +1199,8 @@ interface Lane {
   ax: number;
   az: number;
   y: number;
+  /** How much higher the far side of the loop runs than the near side. */
+  dy: number;
   ay: number;
   ky: number;
   ph: number;
@@ -1173,7 +1217,7 @@ function lanePoint(l: Lane, th: number, out: V3): V3 {
   const i = Math.floor(f);
   const lift = l.lift[i % LANE_N]! + (l.lift[(i + 1) % LANE_N]! - l.lift[i % LANE_N]!) * (f - i);
   out[0] = l.cx + l.ax * cos(th);
-  out[1] = l.y + l.ay * sin(l.ky * th + l.ph) + lift;
+  out[1] = l.y - l.dy * sin(th) + l.ay * sin(l.ky * th + l.ph) + lift;
   out[2] = l.cz + l.az * sin(th) + 0.22 * sin(3 * th + l.ph);
   return out;
 }
@@ -1204,12 +1248,14 @@ function clear(l: Lane, obstacles: Obstacle[]): void {
   l.lift = cur;
 }
 
-const lane = (cx: number, cz: number, ax: number, az: number, y: number, ay: number, ky: number, ph: number, speed: number, cars: number): Lane => ({
+const lane = (a: number, b: number, y: number, dy: number, ay: number, ky: number, ph: number, speed: number, cars: number, cx = 0): Lane => ({
   cx,
-  cz,
-  ax,
-  az,
+  cz: (a + b) / 2,
+  // Wider than the city, so a loop turns beyond the last building of a row.
+  ax: 17,
+  az: Math.abs(a - b) / 2,
   y,
+  dy,
   ay,
   ky,
   ph,
@@ -1218,21 +1264,23 @@ const lane = (cx: number, cz: number, ax: number, az: number, y: number, ay: num
   lift: new Float32Array(LANE_N),
 });
 
-/** The lanes: long loops through the streets, at several heights and depths. */
+/** Behind the farthest layer. */
+const BACK = -14.6;
+
+/**
+ * The lanes: long loops that run down one street and back along another,
+ * turning beyond the ends of the rows, so the traffic goes round the
+ * buildings. Each runs above the ribbon of its street.
+ */
 function lanes(): Lane[] {
-  const mid = (a: number, b: number) => (STREETS[a]! + STREETS[b]!) / 2;
-  const half = (a: number, b: number) => Math.abs(STREETS[a]! - STREETS[b]!) / 2;
+  const S = STREETS;
   return [
-    // Round the near layer: in front of it one way, behind it the other.
-    lane(0, mid(2, 3), 11.5, half(2, 3), 2.3, 0.5, 3, 0.4, 0.012, 3),
-    // Round the second layer.
-    lane(-0.5, mid(1, 2), 12, half(1, 2), 3.5, 0.7, 2, 1.9, -0.0105, 3),
-    // Round the third layer, higher.
-    lane(0.5, mid(0, 1), 12.5, half(0, 1), 5.0, 0.8, 3, 3.1, 0.009, 3),
-    // A wide loop round two layers at once.
-    lane(1, mid(0, 2), 9.5, half(0, 2), 4.3, 0.6, 2, 0.9, -0.008, 2),
-    // A short busy loop low in the middle street.
-    lane(-2, mid(1, 3), 7, half(1, 3), 1.7, 0.35, 4, 2.6, 0.0135, 2),
+    lane(S[2], S[3], 2.3, 0.5, 0.22, 3, 0.4, 0.0085, 5),
+    lane(S[1], S[2], 4.2, 0.9, 0.3, 2, 1.9, -0.0075, 4, -0.5),
+    lane(S[0], S[1], 6.3, 0.7, 0.3, 3, 3.1, 0.0065, 4, 0.5),
+    lane(BACK, S[0], 7.5, 0.4, 0.3, 2, 4.4, -0.0055, 4),
+    lane(S[1], S[3], 3.5, 1.5, 0.25, 2, 0.9, -0.007, 4, 1),
+    lane(S[0], S[2], 5.1, 2.0, 0.3, 2, 2.6, 0.006, 4, -1),
   ];
 }
 
@@ -1262,7 +1310,7 @@ function airship(b: Builder, l: Link, sc: number): void {
   b.cyl(l, 0.03 * sc, 0.1 * sc, { at: [1.5 * sc, 0, 0], axis: "x", seg: 8, accent: TEAL });
 }
 
-function drone(b: Builder, l: Link): void {
+function drone(b: Builder, l: Link, cargo: boolean): void {
   b.box(l, 0.09, 0.035, 0.09);
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
@@ -1270,135 +1318,459 @@ function drone(b: Builder, l: Link): void {
       b.circle(l, 0.06, { at: [x * 0.12, 0.03, z * 0.12], w: 0.45, seg: 10 });
     }
   b.box(l, 0.025, 0.02, 0.025, { at: [0, -0.028, 0], accent: TEAL, edges: false });
+  if (!cargo) return;
+  // A slung box on two lines.
+  for (const x of [-0.04, 0.04]) b.line(l, [[x, -0.02, 0], [x * 0.6, -0.2, 0]], { w: 0.4 });
+  b.box(l, 0.11, 0.09, 0.09, { at: [0, -0.245, 0], w: 0.7 });
 }
 
-function buildTraffic(shared: Shared, all: Lane[], rail: (u: number) => V3): Machine {
-  const b = new Builder();
-  const B = b.base;
-  const cars: Array<{ l: Link; lane: Lane; at: number }> = [];
+/** The models every mover is a copy of, each about its own origin, nose to +x. */
+function templates(): Record<string, Raw> {
+  const make = (f: (b: Builder, l: Link) => void): Raw => {
+    const b = new Builder();
+    f(b, b.base);
+    return b.raw();
+  };
+  return {
+    car: make((b, l) => car(b, l, 1)),
+    airship: make((b, l) => airship(b, l, 1)),
+    drone: make((b, l) => drone(b, l, false)),
+    cargo: make((b, l) => drone(b, l, true)),
+    // A high, fast craft: a slim body and a swept wing.
+    dart: make((b, l) => {
+      b.taper(l, 0.34, 0.05, 0.02, 0.01, 0.03, { at: [0, 0, 0], rot: [0, 0, -PI / 2] });
+      b.line(l, [[0.1, 0, 0], [-0.14, 0, 0.17], [-0.1, 0, 0], [-0.14, 0, -0.17], [0.1, 0, 0]], { w: 0.5 });
+      b.box(l, 0.02, 0.016, 0.03, { at: [-0.17, 0, 0], accent: TEAL, edges: false });
+    }),
+    // A length of contrail, one unit long, behind the origin.
+    trail: make((b, l) => b.line(l, [[0, 0, 0], [-1, 0, 0]], { w: 0.7, col: L_INK })),
+    pod: make((b, l) => {
+      b.box(l, 0.15, 0.2, 0.15, { at: [0, 0.1, 0], w: 0.8 });
+      b.box(l, 0.155, 0.03, 0.155, { at: [0, 0.1, 0], accent: TEAL, edges: false });
+      for (const y of [-0.03, 0.235]) {
+        b.line(l, [[-0.13, y, 0], [0.13, y, 0]], { w: 0.45 });
+        for (const x of [-0.13, 0.13]) b.circle(l, 0.065, { at: [x, y, 0], w: 0.45, seg: 10 });
+      }
+    }),
+    // The dwell mark of a lift: a short teal stroke from the pod to its floor.
+    mark: make((b, l) => {
+      b.line(l, [[0.1, 0.1, 0], [0.42, 0.1, 0]], { w: 0.9, col: L_TEAL });
+      b.line(l, [[0.42, 0.04, 0], [0.42, 0.16, 0]], { w: 0.9, col: L_TEAL });
+    }),
+    // The dwell mark of a landing pad: a teal ring.
+    ring: make((b, l) => b.circle(l, 0.27, { at: [0, 0.014, 0], w: 0.9, col: L_TEAL, seg: 20 })),
+    wagon: make((b, l) => {
+      b.box(l, 0.44, 0.1, 0.13, { at: [0, 0.1, 0], w: 0.7 });
+      for (const z of [-0.066, 0.066]) b.line(l, [[-0.19, 0.12, z], [0.19, 0.12, z]], { w: 0.5, col: L_TEAL });
+    }),
+  };
+}
+
+const wrap = (x: number, span: number) => ((x % span) + span) % span;
+
+function head(o: Pose, dx: number, dy: number, dz: number): void {
+  o.yaw = Math.atan2(-dz, dx);
+  o.pitch = Math.atan2(dy, Math.hypot(dx, dz)) * 0.8;
+}
+
+/** A craft crossing the whole width on a curve, fading in and out at the ends. */
+function crossing(o: Pose, at: number, dir: number, half: number, yf: (x: number) => number, zf: (x: number) => number): void {
+  const x = dir * (wrap(at, 2 * half) - half);
+  const x2 = x + dir * 0.12;
+  o.x = x;
+  o.y = yf(x);
+  o.z = zf(x);
+  head(o, x2 - x, yf(x2) - o.y, zf(x2) - o.z);
+  o.fade = smooth((half - Math.abs(x)) / 3.5);
+}
+
+const DWELL = 2.2;
+
+/** Every mover in the city. */
+function buildSwarm(shared: Shared, c: City): { swarm: Swarm; counts: Record<string, number> } {
+  const movers: Mover[] = [];
+  const counts: Record<string, number> = {};
+  const add = (what: string, m: Mover) => {
+    counts[what] = (counts[what] ?? 0) + 1;
+    movers.push(m);
+  };
+  let seed = 1;
+  const r = () => rnd(seed++);
+
+  // ---- the high sky: streams of craft in loose convoys, both ways.
+  // z, height, wave, direction, speed, convoys, craft in each, size, pen, thinned on a phone.
+  const streams: Array<[number, number, number, number, number, number, number, number, number, boolean]> = [
+    [-16.8, 10.5, 0.35, -1, 0.24, 3, 2, 0.95, 0.5, true],
+    [-15.4, 9.9, 0.4, 1, 0.3, 2, 4, 0.95, 0.55, true],
+    [-13.8, 9.2, 0.5, -1, 0.36, 3, 2, 1.0, 0.6, true],
+    [STREETS[0], 8.5, 0.45, 1, 0.46, 2, 3, 1.1, 0.7, false],
+    [STREETS[1], 8.0, 0.4, -1, 0.56, 2, 3, 1.25, 0.85, false],
+    [STREETS[2], 7.4, 0.35, 1, 0.66, 2, 3, 1.4, 1, false],
+  ];
+  streams.forEach(([z, y0, amp, dir, speed, convoys, each, s, pen, far], si) => {
+    const half = 19;
+    const ph = si * 1.7 + 0.5;
+    const yf = (x: number) => y0 + amp * band(0.3 * x, ph);
+    const zf = (x: number) => z + 0.35 * sin(0.21 * x + ph);
+    const start = r() * 2 * half;
+    for (let g = 0; g < convoys; g++)
+      for (let k = 0; k < each; k++) {
+        const off = start + (g * 2 * half) / convoys + (r() - 0.5) * 3 - k * (0.95 + r() * 0.25) * s;
+        add("stream craft", {
+          kind: "car",
+          thin: far && (g + k) % 2 === 1,
+          step: (t, o) => {
+            crossing(o, speed * t + off, dir, half, yf, zf);
+            o.s = s;
+            o.pen = pen;
+          },
+        });
+      }
+  });
+
+  // ---- high craft that leave a contrail.
+  const TRAIL = 7;
+  [
+    [-18.5, 10.8, 1, 0.95, 0.02],
+    [-17.5, 10.2, -1, 0.8, -0.015],
+    [-19, 11.0, -1, 1.05, 0.01],
+    [-16.5, 9.7, 1, 0.7, 0.012],
+  ].forEach(([z, y0, dir, speed, slope], i) => {
+    const half = 23;
+    const off = r() * 2 * half;
+    const yf = (x: number) => y0! + slope! * x * dir!;
+    const zf = () => z!;
+    add("contrail craft", {
+      kind: "dart",
+      thin: i % 2 === 1,
+      step: (t, o) => {
+        crossing(o, speed! * t + off, dir!, half, yf, zf);
+        o.pen = 0.5;
+      },
+    });
+    for (let k = 0; k < TRAIL; k++)
+      movers.push({
+        kind: "trail",
+        thin: i % 2 === 1,
+        step: (t, o) => {
+          crossing(o, speed! * t + off - 0.14 - k * 0.8, dir!, half, yf, zf);
+          o.s = 0.8;
+          o.pen = 0.6;
+          o.fade *= 0.7 * (1 - k / TRAIL);
+        },
+      });
+  });
+
+  // ---- airships: the two that were here, and three more of other sizes.
+  [
+    [STREETS[1], 7.1, 0.9, 0.14, 1, 0.9],
+    [STREETS[0], 8.9, 0.62, 0.1, -1, 0.7],
+    [-19, 9.9, 1.7, 0.05, 1, 0.5],
+    [-16, 9.6, 0.8, 0.08, -1, 0.55],
+    [STREETS[3], 5.9, 0.4, 0.12, -1, 1],
+  ].forEach(([z, y, s, speed, dir, pen], i) => {
+    const half = 20 + s! * 1.6;
+    const off = r() * 2 * half;
+    add("airships", {
+      kind: "airship",
+      step: (t, o) => {
+        crossing(o, speed! * t + off, dir!, half, (x) => y! + 0.08 * sin(0.3 * x + i), () => z!);
+        o.pitch = 0;
+        o.s = s!;
+        o.pen = pen!;
+      },
+    });
+  });
+
+  // ---- a ring of craft holding round the tallest tower.
+  for (let k = 0; k < 8; k++)
+    add("holding ring", {
+      kind: "car",
+      thin: k % 2 === 1,
+      step: (t, o) => {
+        const a = (k / 8) * TAU + t * 0.06;
+        o.x = 5.25 + 2.1 * cos(a);
+        o.y = 9.2 + 0.3 * sin(a + 0.6);
+        o.z = LAYERS[0].z + 1.7 * sin(a);
+        head(o, -2.1 * sin(a), 0.3 * cos(a + 0.6), 1.7 * cos(a));
+        o.s = 0.95;
+        o.pen = 0.55;
+      },
+    });
+
+  // ---- the mid sky: cars on the street loops.
   const p: V3 = [0, 0, 0];
   const q: V3 = [0, 0, 0];
-  for (const ln of all) {
+  for (const ln of c.traffic)
     for (let k = 0; k < ln.cars; k++) {
-      const l = b.link(B);
-      car(b, l, 1.4);
-      cars.push({ l, lane: ln, at: (k + 0.37 * rnd(cars.length + 3)) / ln.cars });
+      const at = (k + 0.5 * r()) / ln.cars;
+      const pen = clamp(1 + (ln.cz + 1) * 0.04, 0.55, 1);
+      add("flying cars", {
+        kind: "car",
+        step: (t, o) => {
+          const th = (at + t * ln.speed) * TAU;
+          lanePoint(ln, th, p);
+          lanePoint(ln, th + Math.sign(ln.speed) * 0.012, q);
+          o.x = p[0];
+          o.y = p[1];
+          o.z = p[2];
+          head(o, q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+          o.s = 1.4;
+          o.pen = pen;
+        },
+      });
     }
-  }
-  const ships = [b.link(B), b.link(B)];
-  airship(b, ships[0]!, 0.9);
-  airship(b, ships[1]!, 0.62);
-  const drones: Link[] = [];
-  const posts: V3[] = [
+
+  // ---- craft spiralling up and down the fluid towers, along their strands.
+  // x, z, foot radius, height, base, lean, craft.
+  [
+    [5.6, LAYERS[0].z, 1.08, 10.8, 0, -0.04, 3],
+    [0.2, LAYERS[1].z, 0.75, 8.9, 0, 0.045, 3],
+    [-8.1, LAYERS[1].z, 0.6, 6.7, 1.56, 0.05, 2],
+  ].forEach(([x, z, rad, h, y0, lean, n], ti) => {
+    for (let k = 0; k < n!; k++) {
+      const up = (k + ti) % 2 === 0;
+      const period = 70 + 18 * r();
+      const off = r();
+      const turns = 2.2;
+      const at = (u: number, out: V3) => {
+        const a = (k / n!) * TAU + turns * TAU * u * (ti % 2 ? -1 : 1);
+        const rr = rad! * (0.56 + 0.44 * Math.pow(Math.abs(cos(PI * (0.9 * u + 0.03))), 1.4)) + 0.32;
+        out[0] = x! + cos(a) * rr + lean! * u * h!;
+        out[1] = y0! + 0.3 + u * h! * 0.9;
+        out[2] = z! + sin(a) * rr * 0.8;
+      };
+      add("spiral craft", {
+        kind: "car",
+        step: (t, o) => {
+          const f = wrap(t / period + off, 1);
+          const u = up ? f : 1 - f;
+          at(u, p);
+          at(u + (up ? 0.004 : -0.004), q);
+          o.x = p[0];
+          o.y = p[1];
+          o.z = p[2];
+          head(o, q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+          o.fade = smooth(f / 0.07) * smooth((1 - f) / 0.07);
+          o.s = 1.1;
+          o.pen = z! < -10 ? 0.6 : 0.75;
+        },
+      });
+    }
+  });
+
+  // ---- shuttles between the landing pads, and the pads' dwell marks.
+  const CYCLE = 48;
+  const SIT = 4.5;
+  const RISE = 3.5;
+  const pairs: Array<[number, number, number]> = [
+    [0, 1, 6.0],
+    [2, 3, 6.2],
+    [4, 5, 6.6],
+  ];
+  /** Where a shuttle is in its round: at which end, how far risen, how far across. */
+  const round = (t: number) => {
+    const u = wrap(t, CYCLE);
+    const halfC = CYCLE / 2;
+    const back = u >= halfC;
+    const v = back ? u - halfC : u;
+    const fly = halfC - SIT - 2 * RISE;
+    const rise = smooth((v - SIT) / RISE) * smooth((halfC - v) / RISE);
+    const across = smooth((v - SIT - RISE) / fly);
+    return { back, rise, c: back ? 1 - across : across, sitting: v < SIT ? (back ? 1 : 0) : -1, dwell: smooth(v / 0.5) * smooth((SIT - v) / 0.5) };
+  };
+  pairs.forEach(([ia, ib, cruise], pi) => {
+    const A = c.pads[ia]!;
+    const Bp = c.pads[ib]!;
+    for (let k = 0; k < 2; k++) {
+      const off = pi * 9.7 + (k * CYCLE) / 2;
+      add("pad shuttles", {
+        kind: "car",
+        step: (t, o) => {
+          const w = round(t + off);
+          const arc = sin(PI * w.c);
+          o.x = A[0] + (Bp[0] - A[0]) * w.c;
+          o.z = A[2] + (Bp[2] - A[2]) * w.c;
+          o.y = A[1] + (Bp[1] - A[1]) * w.c + 0.05 + 1.1 * w.rise + (cruise - 1.1 - Math.max(A[1], Bp[1])) * arc;
+          const d = w.back ? -1 : 1;
+          o.yaw = Math.atan2(-(Bp[2] - A[2]) * d, (Bp[0] - A[0]) * d);
+          o.s = 1.2;
+          o.pen = 0.85;
+        },
+      });
+    }
+    [ia, ib].forEach((pad, end) => {
+      const P = c.pads[pad]!;
+      movers.push({
+        kind: "ring",
+        step: (t, o) => {
+          let d = 0;
+          for (let k = 0; k < 2; k++) {
+            const w = round(t + pi * 9.7 + (k * CYCLE) / 2);
+            if (w.sitting === end) d = Math.max(d, w.dwell);
+          }
+          o.x = P[0];
+          o.y = P[1];
+          o.z = P[2];
+          o.fade = d;
+        },
+      });
+    });
+  });
+
+  // ---- cargo drones carrying slung boxes from one building to another.
+  // from x, y → to x, y, street, seconds.
+  [
+    [-9.5, 3.0, -3.5, 2.5, STREETS[2], 64],
+    [6.5, 2.7, 11.5, 3.4, STREETS[2], 56],
+    [-11, 5.4, -4.5, 4.9, STREETS[1], 72],
+    [2, 5.6, 9, 4.9, STREETS[1], 68],
+    [-4, 1.6, 3, 2.2, STREETS[3], 60],
+    [-3, 7.2, 4, 6.9, STREETS[0], 78],
+  ].forEach(([x0, y0, x1, y1, z, period], i) => {
+    const off = r() * period!;
+    add("cargo drones", {
+      kind: "cargo",
+      step: (t, o) => {
+        const u = 0.5 - 0.5 * cos(((t + off) / period!) * TAU);
+        o.x = x0! + (x1! - x0!) * u;
+        o.y = y0! + (y1! - y0!) * u + 0.35 * sin(PI * u) + 0.04 * sin(t * 0.6 + i);
+        o.z = z! + 0.3 * sin(u * PI * 2 + i);
+        o.pen = clamp(1 + (z! + 1) * 0.04, 0.6, 1);
+      },
+    });
+  });
+  [
     [-6.6, 3.2, 1.4],
     [3.4, 4.3, -1.6],
     [8.6, 5.4, -5.6],
     [-3.0, 6.2, -5.4],
-  ];
-  for (let i = 0; i < posts.length; i++) {
-    const l = b.link(B);
-    drone(b, l);
-    drones.push(l);
-  }
-  // The train: three cars on the rail.
-  const train: Link[] = [];
-  for (let i = 0; i < 3; i++) {
-    const l = b.link(B);
-    b.box(l, 0.44, 0.1, 0.13, { at: [0, 0.1, 0], w: 0.7 });
-    b.line(l, [[-0.19, 0.12, 0.066], [0.19, 0.12, 0.066]], { w: 0.5, col: L_TEAL });
-    b.line(l, [[-0.19, 0.12, -0.066], [0.19, 0.12, -0.066]], { w: 0.5, col: L_TEAL });
-    train.push(l);
-  }
-  const m = b.build(shared);
-  m.animate = (t) => {
-    for (const c of cars) {
-      const th = (c.at + t * c.lane.speed) * TAU;
-      const d = Math.sign(c.lane.speed) * 0.012;
-      lanePoint(c.lane, th, p);
-      lanePoint(c.lane, th + d, q);
-      c.l.position.set(p[0], p[1], p[2]);
-      const dx = q[0] - p[0];
-      const dy = q[1] - p[1];
-      const dz = q[2] - p[2];
-      c.l.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)) * 0.8, "YZX");
-    }
-    ships[0]!.position.set(((t * 0.14 + 7) % 32) - 16, 7.0 + 0.08 * sin(t * 0.4), STREETS[1]);
-    ships[1]!.position.set(15 - ((t * 0.1 + 12) % 30), 8.3 + 0.06 * sin(t * 0.33 + 2), STREETS[0]);
-    ships[1]!.rotation.y = PI;
-    drones.forEach((l, i) => {
-      const o = posts[i]!;
-      l.position.set(o[0] + 0.5 * sin(t * 0.21 + i * 2.1), o[1] + 0.12 * sin(t * 0.5 + i), o[2] + 0.3 * sin(t * 0.17 + i * 1.3));
-      l.rotation.y = 0.4 * sin(t * 0.13 + i);
+  ].forEach(([x, y, z], i) =>
+    add("hovering drones", {
+      kind: "drone",
+      step: (t, o) => {
+        o.x = x! + 0.5 * sin(t * 0.21 + i * 2.1);
+        o.y = y! + 0.12 * sin(t * 0.5 + i);
+        o.z = z! + 0.3 * sin(t * 0.17 + i * 1.3);
+        o.yaw = 0.4 * sin(t * 0.13 + i);
+      },
+    }),
+  );
+
+  // ---- the low sky: craft skimming the water.
+  [
+    [2.9, 1, 0.62],
+    [3.5, -1, 0.5],
+    [4.2, 1, 0.74],
+    [5.0, -1, 0.58],
+    [3.1, -1, 0.8],
+  ].forEach(([z, dir, speed], i) => {
+    const off = r() * 38;
+    add("water skimmers", {
+      kind: "car",
+      step: (t, o) => {
+        crossing(o, speed! * t + off, dir!, 19, (x) => 0.2 + 0.05 * sin(1.1 * x + i), (x) => z! + 0.25 * sin(0.4 * x + i * 2));
+        o.s = 1.25;
+      },
     });
-    train.forEach((l, i) => {
-      const u = 0.06 + ((((t * 0.016 - i * 0.0185) % 0.88) + 0.88) % 0.88);
-      const a = rail(u);
-      const c = rail(u + 0.004);
-      l.position.set(a[0], a[1] + 0.03, a[2]);
-      l.rotation.set(0, Math.atan2(-(c[2] - a[2]), c[0] - a[0]), Math.atan2(c[1] - a[1], Math.hypot(c[0] - a[0], c[2] - a[2])), "YZX");
-    });
-  };
-  return m;
-}
-
-// ----------------------------------------------------------------- the lifts
-
-const DWELL = 2.2;
-
-function buildLifts(shared: Shared, lifts: Lift[]): Machine {
-  const b = new Builder();
-  const B = b.base;
-  const pods: Array<{ pod: Link; mark: Link; f: Lift; stops: number[]; legs: number[]; total: number; at: number }> = [];
-  lifts.forEach((f, i) => {
-    const pod = b.link(B, [f.x, f.y0, f.z]);
-    b.box(pod, 0.15, 0.2, 0.15, { at: [0, 0.1, 0], w: 0.8 });
-    b.box(pod, 0.155, 0.03, 0.155, { at: [0, 0.1, 0], accent: TEAL, edges: false });
-    for (const y of [-0.03, 0.235]) {
-      b.line(pod, [[-0.13, y, 0], [0.13, y, 0]], { w: 0.45 });
-      for (const x of [-0.13, 0.13]) b.circle(pod, 0.065, { at: [x, y, 0], w: 0.45, seg: 10 });
-    }
-    // The dwell mark: a short teal stroke from the pod to its floor.
-    const mark = b.link(B, [f.x, -40, f.z]);
-    b.line(mark, [[f.side * 0.1, 0.1, 0], [f.side * 0.42, 0.1, 0]], { w: 0.9, col: L_TEAL });
-    b.line(mark, [[f.side * 0.42, 0.04, 0], [f.side * 0.42, 0.16, 0]], { w: 0.9, col: L_TEAL });
-    // A round of floors, different for every lift.
-    const round = [0, 6, 2, 5, 1, 4, 3];
-    const floors = round.map((_, j) => round[(j + i * 2) % 7]!);
-    const stops = floors.map((k) => f.y0 + ((f.y1 - f.y0) * k) / 6);
-    const legs = stops.map((y, j) => 1.6 + Math.abs(stops[(j + 1) % stops.length]! - y) / 0.42);
-    const total = legs.reduce((a, c) => a + c + DWELL, 0);
-    pods.push({ pod, mark, f, stops, legs, total, at: rnd(i + 11) * total });
   });
-  const m = b.build(shared);
-  m.animate = (t) => {
-    for (const e of pods) {
-      let u = (t + e.at) % e.total;
-      let y = e.stops[0]!;
-      let dwell = 0;
-      for (let j = 0; j < e.stops.length; j++) {
-        const from = e.stops[j]!;
-        if (u < DWELL) {
-          y = from;
-          dwell = smooth(u / 0.4) * smooth((DWELL - u) / 0.4);
-          break;
-        }
-        u -= DWELL;
-        if (u < e.legs[j]!) {
-          y = from + (e.stops[(j + 1) % e.stops.length]! - from) * smooth(u / e.legs[j]!);
-          break;
-        }
-        u -= e.legs[j]!;
-      }
-      e.pod.position.y = y;
-      e.mark.position.y = dwell > 0.01 ? y : -40;
-      e.mark.scale.set(Math.max(0.05, dwell), 1, 1);
+
+  // ---- two trains, each on its own ribbon.
+  c.rails.forEach((rail, ri) => {
+    const up = ri ? 0.2 : 0.07;
+    for (let k = 0; k < 3; k++)
+      add("train cars", {
+        kind: "wagon",
+        step: (t, o) => {
+          const f = wrap(t * (ri ? -0.011 : 0.016) + ri * 0.4 - k * (ri ? -0.0185 : 0.0185), 1);
+          const u = 0.05 + 0.9 * f;
+          const a = rail(u);
+          const d = rail(u + (ri ? -0.004 : 0.004));
+          o.x = a[0];
+          o.y = a[1] + up;
+          o.z = a[2];
+          head(o, d[0] - a[0], d[1] - a[1], d[2] - a[2]);
+          o.pitch /= 0.8;
+          o.fade = smooth(f / 0.05) * smooth((1 - f) / 0.05);
+          o.pen = ri ? 0.8 : 1;
+        },
+      });
+  });
+
+  // ---- the lifts: pods that stop at floors, and expresses that do not.
+  c.lifts.forEach((f, i) => {
+    const pen = clamp(1 + (f.z + 1) * 0.04, 0.55, 1);
+    if (f.express) {
+      const period = 30 + 10 * r();
+      const off = r() * period;
+      add("express lifts", {
+        kind: "pod",
+        step: (t, o) => {
+          // Up the whole height, a breath at the top, and down again.
+          const u = wrap((t + off) / period, 1);
+          const k = u < 0.5 ? smooth(u / 0.42) : 1 - smooth((u - 0.5) / 0.42);
+          o.x = f.x;
+          o.y = f.y0 + (f.y1 - f.y0) * k;
+          o.z = f.z;
+          o.pen = pen;
+        },
+      });
+      return;
     }
-  };
-  return m;
+    const order = [0, 6, 2, 5, 1, 4, 3];
+    const stops = order.map((_, j) => f.y0 + ((f.y1 - f.y0) * order[(j + i * 2) % 7]!) / 6);
+    const speed = 0.3 + 0.32 * r();
+    const legs = stops.map((y, j) => 1.6 + Math.abs(stops[(j + 1) % stops.length]! - y) / speed);
+    const total = legs.reduce((a, l) => a + l + DWELL, 0);
+    const off = r() * total;
+    const where = (t: number): [number, number] => {
+      let u = (t + off) % total;
+      for (let j = 0; j < stops.length; j++) {
+        const from = stops[j]!;
+        if (u < DWELL) return [from, smooth(u / 0.4) * smooth((DWELL - u) / 0.4)];
+        u -= DWELL;
+        if (u < legs[j]!) return [from + (stops[(j + 1) % stops.length]! - from) * smooth(u / legs[j]!), 0];
+        u -= legs[j]!;
+      }
+      return [stops[0]!, 0];
+    };
+    add("lift pods", {
+      kind: "pod",
+      step: (t, o) => {
+        o.x = f.x;
+        o.y = where(t)[0];
+        o.z = f.z;
+        o.pen = pen;
+      },
+    });
+    movers.push({
+      kind: "mark",
+      step: (t, o) => {
+        const [y, dwell] = where(t);
+        o.x = f.x;
+        o.y = y;
+        o.z = f.z;
+        o.yaw = f.side > 0 ? 0 : PI;
+        o.fade = dwell;
+        o.pen = pen;
+      },
+    });
+  });
+
+  return { swarm: new Swarm(shared, templates(), movers), counts };
 }
 
-/** The whole city: [the static skyline, the traffic, the lifts]. */
-export function city(shared: Shared): Machine[] {
+/** The whole city: [the static skyline, the swarm of everything that moves]. */
+export function city(shared: Shared): Drawable[] {
   const built = buildStatic(shared);
-  return [built.m, buildTraffic(shared, built.traffic, built.rail), buildLifts(shared, built.lifts)];
+  return [built.m, buildSwarm(shared, built).swarm];
+}
+
+/** How many movers of each kind there are (for reports and tests). */
+export function cityCensus(shared: Shared): Record<string, number> {
+  const built = buildStatic(shared);
+  const { swarm, counts } = buildSwarm(shared, built);
+  built.m.dispose();
+  swarm.dispose();
+  return counts;
 }
