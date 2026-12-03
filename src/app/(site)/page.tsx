@@ -22,43 +22,43 @@ const INSTRUMENTS: Array<{
   label: string;
   open?: boolean;
 }> = [
-    {
-      year: "1688",
-      asset: "Ships",
-      instrument: "Marine insurance",
-      scene: "voyage",
-      label: "A sailing ship riding lines of engraved waves",
-    },
-    {
-      year: "1840s",
-      asset: "Railways",
-      instrument: "The railway bond",
-      scene: "locomotive",
-      label: "A steam locomotive running on engraved rails",
-    },
-    {
-      year: "1930s",
-      asset: "Homes",
-      instrument: "The long mortgage",
-      scene: "house",
-      label: "A house with smoke rising from its chimney",
-    },
-    {
-      year: "1970s",
-      asset: "Aircraft",
-      instrument: "The operating lease",
-      scene: "aircraft",
-      label: "A jet airliner in flight",
-    },
-    {
-      year: "2020s",
-      asset: "Robots",
-      instrument: "Not yet issued",
-      scene: "humanoid",
-      label: "A humanoid robot walking",
-      open: true,
-    },
-  ];
+  {
+    year: "1688",
+    asset: "Ships",
+    instrument: "Marine insurance",
+    scene: "voyage",
+    label: "A sailing ship riding lines of engraved waves",
+  },
+  {
+    year: "1840s",
+    asset: "Railways",
+    instrument: "The railway bond",
+    scene: "locomotive",
+    label: "A steam locomotive running on engraved rails",
+  },
+  {
+    year: "1930s",
+    asset: "Homes",
+    instrument: "The long mortgage",
+    scene: "house",
+    label: "A house with smoke rising from its chimney",
+  },
+  {
+    year: "1970s",
+    asset: "Aircraft",
+    instrument: "The operating lease",
+    scene: "aircraft",
+    label: "A jet airliner in flight",
+  },
+  {
+    year: "2020s",
+    asset: "Robots",
+    instrument: "Not yet issued",
+    scene: "humanoid",
+    label: "A humanoid robot walking",
+    open: true,
+  },
+];
 
 const GAPS = [
   {
@@ -147,37 +147,37 @@ const CLASSES: Array<{
   scene: "datahall" | "rack" | "arm";
   label: string;
 }> = [
-    {
-      href: "/compute",
-      no: "I",
-      name: "Compute",
-      status: "open",
-      statusText: "Financing applications open",
-      text: "GPU clusters and data centres. Shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
-      scene: "datahall",
-      label: "A row of GPU racks in a data hall, drawn as an engraving",
-    },
-    {
-      href: "/inference-pools",
-      no: "II",
-      name: "Inference Pools",
-      status: "open",
-      statusText: "Connect your machine now",
-      text: "PodTorrent, our open-source inference network. Supply first, then paid demand, then financing of the machines. No token. Paid in dollars.",
-      scene: "rack",
-      label: "A GPU server rack with its sleds and fans, drawn as an engraving",
-    },
-    {
-      href: "/physical-ai",
-      no: "III",
-      name: "Physical AI",
-      status: "open",
-      statusText: "Place your robot lines",
-      text: "Industrial robots. A twin of the production line, a dollar value on every robot, financing against the line, and an indicative insurance view.",
-      scene: "arm",
-      label: "A six-axis industrial robot arm at work, drawn as an engraving",
-    },
-  ];
+  {
+    href: "/compute",
+    no: "I",
+    name: "Compute",
+    status: "open",
+    statusText: "Financing applications open",
+    text: "GPU clusters and data centres. Shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
+    scene: "datahall",
+    label: "A row of GPU racks in a data hall, drawn as an engraving",
+  },
+  {
+    href: "/inference-pools",
+    no: "II",
+    name: "Inference Pools",
+    status: "open",
+    statusText: "Connect your machine now",
+    text: "PodTorrent, our open-source inference network. Supply first, then paid demand, then financing of the machines. No token. Paid in dollars.",
+    scene: "rack",
+    label: "A GPU server rack with its sleds and fans, drawn as an engraving",
+  },
+  {
+    href: "/physical-ai",
+    no: "III",
+    name: "Physical AI",
+    status: "open",
+    statusText: "Place your robot lines",
+    text: "Industrial robots. A twin of the production line, a dollar value on every robot, financing against the line, and an indicative insurance view.",
+    scene: "arm",
+    label: "A six-axis industrial robot arm at work, drawn as an engraving",
+  },
+];
 
 export default function Home() {
   return (
@@ -215,13 +215,12 @@ export default function Home() {
                     from GPUs, data centres and robots into data that lenders, insurers
                     and investors can price, place the financing, and instruct settlement.
                   </p>
-                  <p className={styles.for}>For private credit investors</p>
                   <div className="btn-row" style={{ marginTop: "var(--space-4)" }}>
-                    <Link className="btn btn--primary" href="/access/credit">
+                    <Link className="btn btn--primary" href="/access">
                       Request deal access
                     </Link>
                     <a className="btn" href="#audiences">
-                      Other audiences
+                      Who it&apos;s for
                     </a>
                   </div>
                 </div>

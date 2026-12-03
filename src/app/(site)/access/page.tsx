@@ -3,8 +3,8 @@ import { AudienceRouter } from "@/components/site/AudienceRouter";
 import { PageHero } from "@/components/site/PageHero";
 
 export const metadata: Metadata = {
-  title: "Contact — munerate",
-  description: "One short form per audience. Every request is read by a person.",
+  title: "Request deal access — munerate",
+  description: "Tell us who you are and your request goes to the right place. Every request is read by a person.",
 };
 
 export default function Access() {
@@ -13,9 +13,9 @@ export default function Access() {
       <PageHero
         scene="works"
         sceneLabel="A line of robot arms working along a conveyor"
-        eyebrow="Contact"
-        title="Tell us who you are"
-        lede="All contact goes through a short form, so your request arrives with the context we need to answer it properly. Every request is read by a person."
+        eyebrow="Request deal access"
+        title="First, tell us who you are"
+        lede="Lenders, insurers, investors, machine owners and partners each need something different from us. Pick the one closest to you and the short form that follows will ask only what matters for it. Every request is read by a person."
       />
       <div className="page-body">
         <section className="section">

@@ -53,7 +53,7 @@ export function SiteNav() {
             </li>
           ))}
           <li>
-            <Link className="btn btn--primary" href="/access/credit">
+            <Link className="btn btn--primary" href="/access">
               Request deal access
             </Link>
           </li>
