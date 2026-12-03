@@ -104,7 +104,8 @@ class Lot {
     return [this.X + x * this.s, y * this.s, this.Z + z * this.s];
   }
 
-  private note(x: number, z: number, hw: number, hd: number, top: number): void {
+  /** Record a footprint the traffic must clear. */
+  note(x: number, z: number, hw: number, hd: number, top: number): void {
     const s = this.s;
     this.obstacles.push([this.X + (x - hw) * s, this.X + (x + hw) * s, this.Z + (z - hd) * s, this.Z + (z + hd) * s, top * s]);
   }
@@ -928,6 +929,143 @@ function fluid(L: Lot, r: number, h: number, y0 = 0, o: { lean?: P2; sx?: number
   L.helix(f, h, 0, y0, 0, { ...common, n: 9, turns: -0.3, w: 0.4, col: L_FAINT });
 }
 
+/** A surface lofted through rings: `ring(a, t)` is the plan at angle a and height fraction t. */
+function loft(ring: (a: number, t: number) => P2, h: number, levels: number, segs: number): THREE.BufferGeometry {
+  const at = (i: number, k: number): V3 => {
+    const [x, z] = ring((k / segs) * TAU, i / levels);
+    return [x, (i / levels) * h, z];
+  };
+  const pos: number[] = [];
+  for (let i = 0; i < levels; i++)
+    for (let k = 0; k < segs; k++) {
+      const a = at(i, k);
+      const b = at(i, k + 1);
+      const c = at(i + 1, k + 1);
+      const d = at(i + 1, k);
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  for (let k = 0; k < segs; k++) pos.push(0, h, 0, ...at(levels, k), ...at(levels, k + 1), 0, 0, 0, ...at(0, k + 1), ...at(0, k));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  return outward(g);
+}
+
+/**
+ * Contemporary: a fluted glass tower — a soft-cornered plan, a façade of
+ * tall convex pleats, a gentle swell, lifted on sculpted legs, and a
+ * rounded glazed crown like a bud. Stands on whatever is at height y0.
+ */
+function fluted(L: Lot, y0: number): void {
+  const WX = 0.52;
+  const WZ = 0.42;
+  const H = 4.5;
+  const FLUTES = 18;
+  const LEG = 0.5;
+  const BODY = 0.86;
+  const scale = (t: number) => {
+    if (t <= BODY) return 0.9 + 0.13 * sin(PI * Math.pow(t / BODY, 0.8)) + 0.1 * (t / BODY);
+    const u = (t - BODY) / (1 - BODY);
+    return 0.95 * Math.pow(Math.max(0, 1 - Math.pow(u, 2.4)), 0.42) + 0.02;
+  };
+  const plan = (a: number, t: number, flute = true): P2 => {
+    const c = cos(a);
+    const sn = sin(a);
+    const rho = 1 / Math.pow(Math.pow(Math.abs(c) / WX, 3.2) + Math.pow(Math.abs(sn) / WZ, 3.2), 1 / 3.2);
+    const pleat = flute ? 1 + 0.07 * (Math.abs(sin((FLUTES * a) / 2)) - 0.6) * (1 - smooth((t - BODY + 0.04) / 0.08)) : 1;
+    const k = rho * scale(t) * pleat;
+    return [c * k, sn * k];
+  };
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      L.cyl(0.05, LEG * 0.55, sx * 0.3, y0, sz * 0.24, { seg: 8, rTop: 0.07, w: 0.6 });
+      L.cyl(0.07, LEG * 0.45, sx * 0.3, y0 + LEG * 0.55, sz * 0.24, { seg: 8, rTop: 0.17, w: 0.6 });
+    }
+  const y = y0 + LEG;
+  L.geo(loft(plan, H, 30, FLUTES * 4), 0, y, 0, { edges: false }, 80);
+  L.note(0, 0, WX * 1.1, WZ * 1.1, y + H);
+  // The creases between pleats, running the height of the glass.
+  for (let j = 0; j < FLUTES; j++) {
+    const a = (j / FLUTES) * TAU;
+    const pts: V3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = (i / 24) * BODY;
+      const [x, z] = plan(a, t);
+      pts.push([x, y + t * H, z]);
+    }
+    L.line(pts, 0.5);
+  }
+  const loop = (t: number, w: number, col: number) => {
+    const pts: V3[] = [];
+    for (let k = 0; k < 72; k++) {
+      const [x, z] = plan((k / 72) * TAU, t);
+      pts.push([x, y + t * H, z]);
+    }
+    L.line(pts, w, col, true);
+  };
+  loop(0, 0.6, L_INK);
+  for (let i = 1; i < 8; i++) loop((i / 8) * BODY, 0.3, L_FAINT);
+  // The crown: a recessed band, then the bud.
+  loop(BODY - 0.012, 0.6, L_INK);
+  loop(BODY + 0.012, 0.5, L_INK);
+  loop(BODY + 0.07, 0.35, L_FAINT);
+  for (let j = 0; j < 10; j++) {
+    const a = ((j + 0.5) / 10) * TAU;
+    const pts: V3[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = BODY + 0.012 + (i / 10) * (1 - BODY - 0.012);
+      const [x, z] = plan(a, t, false);
+      pts.push([x, y + t * H, z]);
+    }
+    L.line(pts, 0.35, j % 2 ? L_FAINT : L_INK);
+  }
+}
+
+/**
+ * Contemporary: the way the tallest towers resolve — a central shaft
+ * buttressed by three wings, each stepping back at its own heights so the
+ * setbacks rise in a spiral, the whole tapering to a needle.
+ */
+function spire(L: Lot, H: number): void {
+  const body = H * 0.74;
+  const N = 18;
+  const dh = body / N;
+  const LEN = 1.0;
+  const WID = 0.44;
+  for (let j = 0; j < 3; j++) {
+    const th = -PI / 2 + 0.35 + (j * TAU) / 3;
+    const c = cos(th);
+    const sn = sin(th);
+    for (let r = 0; r < 7; r++) {
+      const i0 = Math.max(0, 3 * r - j);
+      const i1 = Math.min(N, 3 * r + 3 - j);
+      const len = LEN * (1 - r / 6.4);
+      if (i0 >= i1 || len < 0.1) continue;
+      const w = WID * (1 - r * 0.075);
+      const y = i0 * dh;
+      const hh = (i1 - i0) * dh;
+      L.box(len, hh, w, (c * len) / 2, y, (-sn * len) / 2, { ry: th });
+      L.cyl(w / 2, hh, c * len, y, -sn * len, { seg: 10, edges: false });
+      L.ring(w / 2, c * len, y + hh, -sn * len, { w: 0.45, seg: 12 });
+      // Fins: fine verticals along both flanks and round the nose.
+      for (const side of [-1, 1])
+        for (let k = 1; k <= 4; k++) {
+          const u = (k / 4) * len;
+          const x = u * c + side * (w / 2) * sn;
+          const z = -u * sn + side * (w / 2) * c;
+          L.line([[x, y, z], [x, y + hh, z]], 0.35, k % 2 ? L_FAINT : L_INK);
+        }
+      const nx = c * (len + w / 2);
+      const nz = -sn * (len + w / 2);
+      L.line([[nx, y, nz], [nx, y + hh, nz]], 0.4);
+    }
+  }
+  L.cyl(0.36, body, 0, 0, 0, { seg: 12, rTop: 0.12, edges: false });
+  for (let i = 1; i < 12; i++) L.ring(0.36 - (0.24 * i) / 12, 0, (body * i) / 12, 0, { w: 0.3, col: L_FAINT, seg: 14 });
+  L.cyl(0.12, H * 0.1, 0, body, 0, { seg: 10, rTop: 0.06, w: 0.6 });
+  L.cyl(0.06, H * 0.12, 0, body + H * 0.1, 0, { seg: 8, rTop: 0.012, edges: false });
+  L.line([[0, body + H * 0.22, 0], [0, H, 0]], 0.5);
+}
+
 /** The fusion: a swooping shell. */
 function shell(L: Lot, w: number, h: number): void {
   const g = new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, PI / 2);
@@ -1087,8 +1225,8 @@ function buildStatic(shared: Shared): City {
   twist((L = lot(0, -0.9, 1.5)), 0.95, 5.6, 1.5);
   lift(L, 0.75, 0.3, 0.3, 5.0);
   domeHall(lot(0, 2.4, 1.5), 1.8, 3.2, "onion", false);
-  fluid((L = lot(0, 5.6, 1.5)), 0.72, 7.2, 0, { lean: [-0.04, 0], ph: 1.2 });
-  lift(L, 0.98, 0.3, 0.3, 6.4, true);
+  spire((L = lot(0, 5.6, 1.5)), 8.3);
+  lift(L, 1.25, 0.4, 0.3, 5.9, true);
   diagrid(lot(0, 8.9, 1.5), 0.6, 4.8);
   deco((L = lot(0, 11.7, 1.5)), 1.2, 5.6);
   lift(L, 0.78, 0.3, 0.3, 4.3);
@@ -1096,12 +1234,14 @@ function buildStatic(shared: Shared): City {
 
   // ---- the third layer: the high towers.
   minaret(lot(1, -13.2, 1.2), 0, 0, 4.2, 0.13);
-  diagrid((L = lot(1, -11.0, 1.2)), 0.56, 4.9);
+  diagrid((L = lot(1, -7.9, 1.2)), 0.56, 4.9);
   lift(L, -0.74, 0.3, 0.3, 4.4);
-  // A stepped pyramid is the podium of a fluid tower.
-  L = lot(1, -8.1, 1.2);
-  stepPyramid(L, 4, 2.3, 1.3, false);
-  fluid(L, 0.5, 5.6, 1.3, { lean: [0.05, 0], ph: 0.4 });
+  // A stepped pyramid is the podium of a fluted glass tower.
+  L = lot(1, -10.7, 1.2);
+  stepPyramid(L, 3, 2.3, 0.9, false);
+  fluted(L, 0.9);
+  lift(L, 0.72, 0.2, 1.5, 4.7);
+  lift(L, -0.72, 0.2, 1.7, 5.0);
   twist((L = lot(1, -5.3, 1.2)), 0.8, 5.4, -1.3);
   lift(L, 0.66, 0.3, 0.3, 4.8);
   // A dome nested in a diagrid.
@@ -1203,28 +1343,30 @@ function buildStatic(shared: Shared): City {
     b.line(B, [[p[0], 0, p[2]], [p[0], p[1], p[2]]], { w: 0.4, col: L_FAINT });
   }
   // Ribbons that sweep in along the ground and climb the tallest towers.
-  const climb = (x: number, z: number, r: number, y0: number, y1: number, a0: number, turn: number, flare: number, w: number, lw: number) => {
-    const rr = (u: number) => r * (0.62 + 0.42 * Math.pow(Math.abs(cos(PI * 0.9 * u)), 1.4)) + flare * Math.pow(1 - u, 2.4);
+  const waisted = (u: number) => 0.62 + 0.42 * Math.pow(Math.abs(cos(PI * 0.9 * u)), 1.4);
+  const climb = (x: number, z: number, r: number, y0: number, y1: number, a0: number, turn: number, flare: number, w: number, lw: number, shape: (u: number) => number = waisted, lean = 0.05) => {
+    const rr = (u: number) => r * shape(u) + flare * Math.pow(1 - u, 2.4);
     ribbon(
       b,
       (u) => {
         const a = a0 + turn * u;
-        return [x + cos(a) * rr(u) + 0.05 * (y0 + (y1 - y0) * u), y0 + (y1 - y0) * smooth(u * 0.9 + 0.05), z + sin(a) * rr(u) * 0.8];
+        return [x + cos(a) * rr(u) + lean * (y0 + (y1 - y0) * u), y0 + (y1 - y0) * smooth(u * 0.9 + 0.05), z + sin(a) * rr(u) * 0.8];
       },
       { seg: 110, width: bell(w, 0.7), normal: (u) => [cos(a0 + turn * u), 0.35 * (1 - u), sin(a0 + turn * u)], arch: 0.3, strands: 3, waves: 5, lw },
     );
   };
   climb(0.2, LAYERS[1]!.z, 0.8, 0.5, 7.6, 2.6, -5.2, 3.4, 0.2, 0.7);
   climb(0.2, LAYERS[1]!.z, 0.8, 0.4, 6.2, 0.2, 4.6, 2.8, 0.16, 0.7);
-  climb(5.6, LAYERS[0]!.z, 1.14, 0.6, 9.4, 0.4, 5.4, 4.4, 0.26, 0.5);
-  climb(-8.1, LAYERS[1]!.z, 0.66, 1.4, 7.0, 3.0, -4.4, 2.2, 0.16, 0.7);
+  // Round the feet of the two other tall towers the ribbons only gather into a podium.
+  climb(5.6, LAYERS[0]!.z, 1.95, 0.5, 2.3, 0.4, 5.0, 4.2, 0.28, 0.5, () => 1, 0);
+  climb(-10.7, LAYERS[1]!.z, 0.92, 0.5, 1.75, 3.0, -4.0, 2.4, 0.15, 0.7, () => 1, 0);
   // Skybridges: short arcs from one tower into the next.
   const bridge = (a: V3, c: V3, rise: number, w: number, lw: number) =>
     ribbon(b, (u) => [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u + rise * sin(PI * u), a[2] + (c[2] - a[2]) * u], { seg: 40, width: () => w, arch: 0.5, strands: 2, waves: 2, lw });
   bridge([-5.1, 2.6, LAYERS[2]!.z], [-7.4, 3.3, LAYERS[2]!.z], 0.34, 0.07, 0.8);
   bridge([3.1, 3.0, LAYERS[2]!.z], [5.6, 2.3, LAYERS[2]!.z], 0.3, 0.07, 0.8);
   bridge([2.9, 4.2, LAYERS[1]!.z], [0.6, 4.9, LAYERS[1]!.z], 0.4, 0.08, 0.64);
-  bridge([-5.3, 4.4, LAYERS[1]!.z], [-7.9, 4.0, LAYERS[1]!.z], 0.4, 0.08, 0.64);
+  bridge([-5.3, 4.4, LAYERS[1]!.z], [-7.4, 4.0, LAYERS[1]!.z], 0.4, 0.08, 0.64);
   bridge([8.0, 3.2, LAYERS[2]!.z], [10.3, 3.0, LAYERS[2]!.z], 0.3, 0.07, 0.8);
 
   // ---- landing pads on a handful of roofs and on two skybridges.
@@ -1574,8 +1716,8 @@ function buildSwarm(shared: Shared, c: City): { swarm: Swarm; counts: Record<str
       thin: k % 2 === 1,
       step: (t, o) => {
         const a = (k / 8) * TAU + t * 0.06;
-        o.x = 5.25 + 2.1 * cos(a);
-        o.y = 9.2 + 0.3 * sin(a + 0.6);
+        o.x = 5.6 + 2.1 * cos(a);
+        o.y = 9.9 + 0.3 * sin(a + 0.6);
         o.z = LAYERS[0].z + 1.7 * sin(a);
         head(o, -2.1 * sin(a), 0.3 * cos(a + 0.6), 1.7 * cos(a));
         o.s = 0.95;
@@ -1606,12 +1748,10 @@ function buildSwarm(shared: Shared, c: City): { swarm: Swarm; counts: Record<str
       });
     }
 
-  // ---- craft spiralling up and down the fluid towers, along their strands.
+  // ---- craft spiralling up and down the fluid tower, along its strands.
   // x, z, foot radius, height, base, lean, craft.
   [
-    [5.6, LAYERS[0].z, 1.08, 10.8, 0, -0.04, 3],
-    [0.2, LAYERS[1].z, 0.75, 8.9, 0, 0.045, 3],
-    [-8.1, LAYERS[1].z, 0.6, 6.7, 1.56, 0.05, 2],
+    [0.2, LAYERS[1].z, 0.75, 8.9, 0, 0.045, 5],
   ].forEach(([x, z, rad, h, y0, lean, n], ti) => {
     for (let k = 0; k < n!; k++) {
       const up = (k + ti) % 2 === 0;
