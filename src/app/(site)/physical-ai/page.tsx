@@ -25,7 +25,7 @@ export default function PhysicalAI() {
         lede="An industrial robot leaves a record of every shift it works. We turn that record into a twin of the line, a dollar value on every robot, financing against it and an indicative insurance view."
       >
         <div className="btn-row">
-          <Status kind="open">Now financing robot lines</Status>
+          <Status kind="open">Place your robot lines</Status>
         </div>
       </PageHero>
 

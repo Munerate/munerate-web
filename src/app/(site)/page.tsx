@@ -172,7 +172,7 @@ const CLASSES: Array<{
       no: "III",
       name: "Physical AI",
       status: "open",
-      statusText: "Now financing robot lines",
+      statusText: "Place your robot lines",
       text: "Industrial robots. A twin of the production line, a dollar value on every robot, financing against the line, and an indicative insurance view.",
       scene: "arm",
       label: "A six-axis industrial robot arm at work, drawn as an engraving",
