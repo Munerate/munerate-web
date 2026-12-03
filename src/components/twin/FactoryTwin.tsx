@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Status } from "@/components/site/Status";
 import {
   BREAK,
@@ -28,11 +28,26 @@ import {
   type RobotType,
   type ShiftFault,
 } from "@/lib/twin";
+import type { MachineStage } from "@/lib/machines";
 import styles from "./FactoryTwin.module.css";
 
 /** Shift minutes per second of playback: the whole shift in 40 s. */
 const SPEED = 12;
 const TENORS = [36, 48, 60, 84];
+/** How long the finished shift is held before the example loop starts again. */
+const HOLD_MS = 2600;
+/**
+ * The example loop's one scripted event: a fault part-way through the shift,
+ * on a robot that is alone in its stage one time round and on a doubled one
+ * the next, so both outcomes are seen without touching anything.
+ */
+const SCRIPT = { minute: 150, cells: ["c4", "c5"] } as const;
+
+interface Anchor {
+  id: string;
+  x: number;
+  y: number;
+}
 
 const clock = (m: number) => `${Math.floor(m / 60)}h ${String(Math.round(m) % 60).padStart(2, "0")}m`;
 const full = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -125,8 +140,17 @@ const STATUS_WORD: Record<CellStatus, string> = { working: "working", idle: "wai
  * figures come from the pure functions in src/lib/twin; this component plays
  * a minute cursor over a replayed shift and lets the visitor disturb the line.
  *
- * Reduced motion: nothing auto-plays; the scrubber and step buttons reach
- * every state, and every change is also written out as text.
+ * The line is drawn as a working 3D plate (src/lib/machines, scene "line")
+ * that is told the twin's state; the flat plan is kept as the fallback for
+ * reduced motion and for browsers without WebGL2, so nothing is lost.
+ *
+ * It plays by itself when it scrolls into view, loops, and once per loop
+ * shows a fault and its consequences; pausing, scrubbing or any other
+ * control hands it to the visitor until they press play again.
+ *
+ * Reduced motion: nothing auto-plays, the plan is the flat one, the scrubber
+ * and step buttons reach every state, and every change is written out as
+ * text.
  */
 export function FactoryTwin() {
   const [line, setLine] = useState<LineState>(initialLine);
@@ -140,6 +164,17 @@ export function FactoryTwin() {
   const rootRef = useRef<HTMLDivElement>(null);
   const visible = useRef(true);
   const serial = useRef(0);
+  // The 3D line.
+  const stageBox = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<MachineStage | null>(null);
+  const [stageOn, setStageOn] = useState(false);
+  const [anchors, setAnchors] = useState<Anchor[]>([]);
+  const [inView, setInView] = useState(false);
+  // The example loop: on until the visitor takes a control.
+  const [auto, setAuto] = useState(true);
+  const loops = useRef(0);
+  const scripted = useRef(false);
 
   const m = Math.max(0, Math.min(SHIFT_MINUTES, Math.floor(t)));
   const ended = m >= SHIFT_MINUTES;
@@ -158,12 +193,61 @@ export function FactoryTwin() {
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      visible.current = !!entry?.isIntersecting;
-    });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible.current = !!entry?.isIntersecting;
+        setInView(!!entry?.isIntersecting && entry.intersectionRatio > 0.2);
+      },
+      { threshold: [0, 0.2, 0.4] },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  // The 3D line: loaded when the instrument nears the viewport, and only
+  // when motion is allowed.
+  useEffect(() => {
+    const box = stageBox.current;
+    const canvas = canvasRef.current;
+    if (reduced || !box || !canvas) return;
+    let dead = false;
+    let stage: MachineStage | null = null;
+    let themes: MutationObserver | null = null;
+    const measure = () => stage && setAnchors(stage.lineAnchors().map((a) => ({ id: a.id, x: a.x, y: a.y })));
+    const onVisibility = () => stage?.setActive(visible.current && document.visibilityState !== "hidden");
+    const near = new IntersectionObserver(
+      (entries) => {
+        const on = entries.some((e) => e.isIntersecting);
+        if (on && !stage)
+          void import("@/lib/machines").then((lib) => {
+            if (dead || stage) return;
+            stage = lib.createMachineStage(canvas, { scene: "line", motion: 1, colors: lib.paletteFromCss(box) });
+            if (!stage) return; // no WebGL2: the flat plan stays
+            stageRef.current = stage;
+            themes = new MutationObserver(() => stage?.setPalette(lib.paletteFromCss(box)));
+            themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+            setStageOn(true);
+            measure();
+          });
+        stage?.setActive(on && document.visibilityState !== "hidden");
+      },
+      { rootMargin: "300px 0px" },
+    );
+    near.observe(box);
+    const ro = new ResizeObserver(() => requestAnimationFrame(measure));
+    ro.observe(box);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      dead = true;
+      near.disconnect();
+      ro.disconnect();
+      themes?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      stage?.destroy();
+      stageRef.current = null;
+      setStageOn(false);
+    };
+  }, [reduced]);
 
   useEffect(() => {
     if (!playing) return;
@@ -215,22 +299,77 @@ export function FactoryTwin() {
     ].slice(0, 6));
   };
 
-  const fault = () => {
+  const faultOn = (id: string, label: string) => {
     if (ended) return;
     const at = m + 1;
-    setFaults((prev) => [...prev.filter((f) => !(f.id === selected && Math.abs(f.t - at) < 5)), { t: at, id: selected }]);
+    setFaults((prev) => [...prev.filter((f) => !(f.id === id && Math.abs(f.t - at) < 5)), { t: at, id }]);
     setT((prev) => Math.max(prev, at));
-    change(`Fault on ${spec.job.toLowerCase()}`, applyFault(line, selected));
+    change(label, applyFault(line, id));
+  };
+  const fault = () => {
+    setAuto(false);
+    faultOn(selected, `Fault on ${spec.job.toLowerCase()}`);
   };
 
-  const reset = () => {
-    setPlaying(false);
+  const clear = () => {
     setLine(initialLine());
     setFaults([]);
     setInputs({ ...CREDIT_ASSUMPTIONS });
     setLog([]);
     setT(0);
+    scripted.current = false;
   };
+  const reset = () => {
+    setAuto(false);
+    setPlaying(false);
+    clear();
+  };
+
+  // Plays by itself: starts when it comes into view, and after a held beat at
+  // the end of the shift starts again from a clean line.
+  useEffect(() => {
+    if (reduced || !auto || !inView || playing) return;
+    if (!ended) {
+      setPlaying(true);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      loops.current += 1;
+      clear();
+      setPlaying(true);
+    }, HOLD_MS);
+    return () => window.clearTimeout(id);
+    // `clear` only resets state; it is safe to leave out of the dependencies.
+  }, [reduced, auto, inView, playing, ended]);
+
+  // The example loop's one scripted event.
+  useEffect(() => {
+    if (!auto || !playing || scripted.current || m < SCRIPT.minute || m > SCRIPT.minute + 8) return;
+    scripted.current = true;
+    const id = SCRIPT.cells[loops.current % SCRIPT.cells.length]!;
+    setSelected(id);
+    faultOn(id, `Example: fault on ${specOf(id).job.toLowerCase()}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, playing, m]);
+
+  // Tell the 3D line what the twin says is happening.
+  useEffect(() => {
+    stageRef.current?.setLine({
+      playing: playing && !ended,
+      rate: flow,
+      shifts: line.shifts,
+      cells: LINE.map((c, i) => ({ id: c.id, state: statuses[i]!, selected: c.id === selected })),
+    });
+  }, [stageOn, playing, ended, flow, line.shifts, statuses, selected]);
+
+  const pick = useCallback((e: React.MouseEvent) => {
+    const box = stageBox.current;
+    const stage = stageRef.current;
+    if (!box || !stage) return;
+    const r = box.getBoundingClientRect();
+    const id = stage.pickLine((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    if (id) setSelected(id);
+  }, []);
 
   const lineWord = m === 0 ? "Waiting to start" : ended ? "Shift complete" : m >= BREAK.start && m < BREAK.end ? "Planned stop" : flow === 0 ? "Line stopped by a fault" : flow < 1 ? `Running at ${pct(flow)} of full rate` : "Running at full rate";
   const summary = `${clock(m)} into the shift. ${lineWord}. ${parts.toLocaleString("en-US")} parts made. Line value ${short(values.total)}, facility supported ${short(loan.facility)}, indicative premium ${full(cover.premium)} a year. Selected: ${spec.job}, ${STATUS_WORD[selectedStatus]}, worth ${short(val.value)}.`;
@@ -266,8 +405,58 @@ export function FactoryTwin() {
         </div>
       </dl>
 
-      <div className={styles.grid}>
+      <div className={styles.grid} data-stage={stageOn ? "" : undefined}>
         <figure className={styles.plan}>
+          {/* The working line. Present whenever motion is allowed; shown once it has drawn. */}
+          {!reduced ? (
+            <div ref={stageBox} className={styles.stage} data-on={stageOn ? "" : undefined} onClick={pick}>
+              <canvas ref={canvasRef} className={styles.stageCanvas} aria-hidden="true" />
+              {/* Values as real text, hung on the stage's own projection. */}
+              <div className={styles.labels} aria-hidden="true">
+                {stageOn
+                  ? anchors.map((a) => {
+                      const i = LINE.findIndex((c) => c.id === a.id);
+                      const st = statuses[i]!;
+                      return (
+                        <span
+                          key={a.id}
+                          className={styles.label}
+                          data-status={st}
+                          data-selected={a.id === selected ? "" : undefined}
+                          style={{ left: `${(a.x * 100).toFixed(2)}%`, top: `${(a.y * 100).toFixed(2)}%` }}
+                        >
+                          <b>{String(i + 1).padStart(2, "0")}</b>
+                          {st === "fault" ? "Fault" : short(values.byId.get(a.id)!.value)}
+                        </span>
+                      );
+                    })
+                  : null}
+              </div>
+            </div>
+          ) : null}
+          {stageOn ? (
+            // With the 3D line up, the cells are chosen from this list (or by clicking a robot).
+            <div className={styles.cells} role="group" aria-label="Robots on the line. Choose one to see its value.">
+              {LINE.map((c, i) => {
+                const st = statuses[i]!;
+                const on = c.id === selected;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={styles.chip}
+                    data-status={st}
+                    aria-pressed={on}
+                    aria-label={`${c.job}: ${MODELS[c.model].label}. ${STATUS_WORD[st]}. Value today ${short(values.byId.get(c.id)!.value)}.`}
+                    onClick={() => setSelected(c.id)}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <>
           <svg viewBox={`0 0 ${PLAN.w} ${PLAN.h}`} role="group" aria-label="Plan of the example line. Choose a robot to see its value.">
             <path d={BELT} className={styles.beltEdge} />
             <path d={BELT} className={styles.belt} />
@@ -319,6 +508,8 @@ export function FactoryTwin() {
               );
             })}
           </svg>
+            </>
+          )}
           <figcaption className={styles.caption}>
             <span>
               {lineWord} · {parts.toLocaleString("en-US")} parts · {full(madeUsd)} margin
@@ -497,18 +688,20 @@ export function FactoryTwin() {
               type="button"
               className={`${styles.btn} ${styles.primary}`}
               onClick={() => {
-                if (ended) setT(0);
+                // Pausing takes the line out of the example loop; playing puts it back.
+                setAuto(!playing);
+                if (ended) clear();
                 setPlaying((p) => !p);
               }}
             >
               {playing ? "Pause" : ended ? "Play again" : m > 0 ? "Resume" : "Play the shift"}
             </button>
           ) : null}
-          <button type="button" className={styles.btn} onClick={() => setT(Math.max(0, m - 30))} disabled={m === 0}>
+          <button type="button" className={styles.btn} onClick={() => (setAuto(false), setT(Math.max(0, m - 30)))} disabled={m === 0}>
             <span aria-hidden="true">−30 min</span>
             <span className="sr-only">Back 30 minutes</span>
           </button>
-          <button type="button" className={styles.btn} onClick={() => setT(Math.min(SHIFT_MINUTES, m + 30))} disabled={ended}>
+          <button type="button" className={styles.btn} onClick={() => (setAuto(false), setT(Math.min(SHIFT_MINUTES, m + 30)))} disabled={ended}>
             <span aria-hidden="true">+30 min</span>
             <span className="sr-only">Forward 30 minutes</span>
           </button>
@@ -523,6 +716,7 @@ export function FactoryTwin() {
             step={1}
             value={m}
             onChange={(e) => {
+              setAuto(false);
               setPlaying(false);
               setT(Number(e.target.value));
             }}
@@ -539,11 +733,11 @@ export function FactoryTwin() {
             type="button"
             className={styles.btn}
             aria-pressed={line.shifts === 2}
-            onClick={() => change(line.shifts === 2 ? "Back to one shift" : "Second shift added", setShifts(line, line.shifts === 2 ? 1 : 2))}
+            onClick={() => (setAuto(false), change(line.shifts === 2 ? "Back to one shift" : "Second shift added", setShifts(line, line.shifts === 2 ? 1 : 2)))}
           >
             {line.shifts === 2 ? "Back to one shift" : "Run a second shift"}
           </button>
-          <button type="button" className={styles.btn} onClick={() => change("Line aged one year", ageOneYear(line))} disabled={line.yearsAdded >= 6}>
+          <button type="button" className={styles.btn} onClick={() => (setAuto(false), change("Line aged one year", ageOneYear(line)))} disabled={line.yearsAdded >= 6}>
             Age the line one year
           </button>
           <button type="button" className={styles.btn} onClick={reset} disabled={untouched}>
@@ -555,7 +749,7 @@ export function FactoryTwin() {
       <div className={styles.logWrap}>
         <p className={styles.blockTitle}>What moved, and by how much</p>
         {log.length === 0 ? (
-          <p className={styles.logEmpty}>Nothing yet. Cause a fault, add a shift or age the line.</p>
+          <p className={styles.logEmpty}>Nothing yet. The example shift includes one fault; or cause one, add a shift or age the line.</p>
         ) : (
           <div className={styles.logScroll}>
             <table className={styles.log}>

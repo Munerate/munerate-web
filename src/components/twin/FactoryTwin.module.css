@@ -562,3 +562,141 @@
     transition: none;
   }
 }
+
+/* The working line (3D) ------------------------------------------------- */
+
+/* With the 3D line up it takes the full width; the robot's figures follow. */
+.grid[data-stage] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+  /* The stage reads its palette from these: it lives on the plate in both themes. */
+  --ink: var(--plate-ink);
+  --ground: var(--plate-ground);
+  opacity: 0;
+  height: 0;
+  aspect-ratio: auto;
+  overflow: hidden;
+}
+
+/* Until it has drawn, the stage takes no room and the flat plan shows. */
+.stage[data-on] {
+  opacity: 1;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  overflow: visible;
+  transition: opacity 900ms var(--ease-out);
+}
+
+.stageCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 0.1em 0.4em;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--plate-ink-soft);
+  background: color-mix(in oklab, var(--plate-ground) 72%, transparent);
+  border-bottom: 1px solid var(--plate-rule);
+}
+
+.label b {
+  font-weight: 500;
+  font-size: 0.85em;
+  letter-spacing: 0.08em;
+  color: color-mix(in oklab, var(--plate-ink-soft) 70%, var(--plate-ground));
+}
+
+.label[data-selected] {
+  color: var(--plate-ink);
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-bottom-color: var(--teal);
+  z-index: 1;
+}
+
+.label[data-status="fault"] {
+  color: var(--plate-bad);
+  border-bottom-color: var(--plate-bad);
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.chip {
+  min-width: 2.5rem;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink-soft);
+  background: transparent;
+  border: 1px solid var(--plate-rule);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.chip:hover {
+  color: var(--plate-ink);
+  border-color: var(--plate-ink-soft);
+}
+
+.chip[aria-pressed="true"] {
+  color: var(--plate-ink);
+  border-color: var(--teal);
+}
+
+.chip[data-status="fault"] {
+  color: var(--plate-bad);
+  border-color: var(--plate-bad);
+  border-style: dashed;
+}
+
+@media (max-width: 640px) {
+  .stage[data-on] {
+    aspect-ratio: 1 / 1;
+  }
+
+  .label {
+    font-size: 0.6rem;
+    padding: 0 0.25em;
+  }
+
+  .label[data-selected] {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-on] {
+    transition: none;
+  }
+}

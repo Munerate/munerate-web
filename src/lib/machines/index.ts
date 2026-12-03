@@ -18,6 +18,9 @@
 import * as THREE from "three";
 import { createShared, type Drawable, type Machine, type Palette, type RGB, type Shared, type V3 } from "./engrave";
 import { vitruvian } from "./figure";
+import { line, LINE_FIT, type LineController, type LineInput } from "./line";
+
+export type { LineCellInput, LineInput } from "./line";
 
 export { VITRUVIAN_ACTS, VITRUVIAN_LOOP_S, type VitruvianAct } from "./figure";
 import { city, colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
@@ -57,6 +60,7 @@ export const SCENE_IDS = [
   "house",
   "aircraft",
   "weave",
+  "line",
 ] as const;
 
 export type SceneId = (typeof SCENE_IDS)[number];
@@ -92,6 +96,19 @@ export interface MachineStage {
   setDrag(x: number, y: number): void;
   /** Pause or resume the loop (off-screen, hidden tab). */
   setActive(active: boolean): void;
+  /**
+   * The "line" scene only: show this state of the factory twin's line.
+   * Call it whenever the twin's state changes.
+   */
+  setLine(input: LineInput): void;
+  /**
+   * The "line" scene only: where to put each cell's label, as fractions of
+   * the canvas (0..1 from its top left). `x, y` is above the robot; `px, py`
+   * is its pad. Stable until the canvas is resized.
+   */
+  lineAnchors(): Array<{ id: string; x: number; y: number; px: number; py: number }>;
+  /** The "line" scene only: the cell at this point of the canvas (fractions), if any. */
+  pickLine(x: number, y: number): string | null;
   /** Jump the scene's clock to `seconds` (for captures and tests). */
   setTime(seconds: number): void;
   /** Draw one frame now. */
@@ -174,6 +191,8 @@ interface Camera {
   bend?: number;
   /** Light direction in view space, when the default (upper left) will not do. */
   light?: V3;
+  /** A different view for frames narrower than about 5:4 (phones). */
+  narrow?: { az: number; el: number; margin?: number };
 }
 
 interface Fade {
@@ -440,6 +459,14 @@ const SCENES: Record<SceneId, SceneDef> = {
     fade: { floor: [1.0, 2.6] },
     build: (s) => [{ m: aircraft(s) }],
   },
+  line: {
+    // Three-quarter view from the near side; fixed, so labels hung on it
+    // stay put. Steeper on a phone, so both rows still read.
+    camera: cam({ az: 0.36, el: 0.52, fov: 24, margin: 0.8, sweep: 0, still: 0, pen: 0.66, narrow: { az: 0.16, el: 0.86, margin: 0.9 } }),
+    fade: { floor: [1.6, 2.4] },
+    fit: LINE_FIT,
+    build: () => [],
+  },
   weave: {
     // Flat on, fitted to the width exactly: the four markers fall at 0, 25,
     // 50 and 75% of the layout box whatever its shape (up to about 6:1).
@@ -530,7 +557,14 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(def.camera.fov, 1, 0.1, 200);
 
-  const placed = def.build(shared);
+  // The line is built with a controller the stage can hand state to.
+  let lineControl: LineController | null = null;
+  let placed: Placed[];
+  if (options.scene === "line") {
+    const built = line(shared);
+    lineControl = built.control;
+    placed = built.drawables;
+  } else placed = def.build(shared);
   const fit = new THREE.Box3();
   const tmp = new THREE.Box3();
   for (const p of placed) {
@@ -615,9 +649,16 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
   const aim = (az: number, el: number) => dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 
   /** Distance at which the subject fills the layout box at the scene's base angle. */
+  let baseAz = def.camera.az;
+  let baseEl = def.camera.el;
+  let baseMargin = def.camera.margin;
   function fitDistance(aspect: number): void {
-    aim(def.camera.az, def.camera.el);
-    right.set(Math.cos(def.camera.az), 0, -Math.sin(def.camera.az));
+    const narrow = aspect < 1.25 ? def.camera.narrow : undefined;
+    baseAz = narrow?.az ?? def.camera.az;
+    baseEl = narrow?.el ?? def.camera.el;
+    baseMargin = narrow?.margin ?? def.camera.margin;
+    aim(baseAz, baseEl);
+    right.set(Math.cos(baseAz), 0, -Math.sin(baseAz));
     up.crossVectors(dir, right).normalize();
     let hr = 0;
     let hu = 0;
@@ -629,7 +670,7 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       hd = Math.max(hd, Math.abs(v.dot(dir)));
     }
     const t = Math.tan(THREE.MathUtils.degToRad(def.camera.fov) / 2);
-    dist = Math.max(hu / t, hr / (t * aspect)) * def.camera.margin * bleed + hd * 0.6;
+    dist = Math.max(hu / t, hr / (t * aspect)) * baseMargin * bleed + hd * 0.6;
     // In a wide frame the subject steps aside to leave room for words.
     const wide = clamp((aspect - 1.5) / 0.5, 0, 1);
     shiftBy = (def.camera.shift ?? 0) * wide * Math.max(0, dist * t * aspect - hr * 1.05);
@@ -683,8 +724,8 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     drag.sx += (drag.x * mayTurn - drag.sx) * (motion ? 0.1 : 1);
     drag.sy += (drag.y * mayTurn - drag.sy) * (motion ? 0.1 : 1);
     const still = def.camera.sweep === 0;
-    const az = def.camera.az + (still ? 0 : (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07 - drag.sx * 0.55);
-    const el = def.camera.el + (still ? 0 : (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035 + drag.sy * 0.3);
+    const az = baseAz + (still ? 0 : (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07 - drag.sx * 0.55);
+    const el = baseEl + (still ? 0 : (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035 + drag.sy * 0.3);
     aim(az, el);
     right.set(Math.cos(az), 0, -Math.sin(az));
     target.copy(centre).addScaledVector(right, -shiftBy);
@@ -806,6 +847,42 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       if (a === active) return;
       active = a;
       schedule();
+    },
+    setLine(input) {
+      lineControl?.set(input);
+      if (!raf && active) draw();
+    },
+    lineAnchors() {
+      if (!lineControl) return [];
+      draw();
+      camera.updateMatrixWorld();
+      const v = new THREE.Vector3();
+      const to = (p: V3) => {
+        v.set(p[0], p[1], p[2]).project(camera);
+        return [(v.x + 1) / 2, (1 - v.y) / 2] as const;
+      };
+      return lineControl.anchors().map((a) => {
+        const [x, y] = to(a.at);
+        const [px, py] = to(a.pad);
+        return { id: a.id, x, y, px, py };
+      });
+    },
+    pickLine(x, y) {
+      if (!lineControl) return null;
+      const aspect = bw / bh;
+      let best: string | null = null;
+      let bestD = 0.085;
+      for (const a of this.lineAnchors()) {
+        // Nearest of the robot's body or its pad, measured in widths.
+        const body = Math.hypot(a.x - x, ((a.y + a.py) / 2 - y) / aspect);
+        const padD = Math.hypot(a.px - x, (a.py - y) / aspect);
+        const d = Math.min(body, padD);
+        if (d < bestD) {
+          bestD = d;
+          best = a.id;
+        }
+      }
+      return best;
     },
     setTime(seconds) {
       time = seconds;
