@@ -594,25 +594,106 @@ function temple(L: Lot, w: number): void {
   L.ring(0.06, 0, 0.98, d * 0.57, { front: true, seg: 12, w: 0.45 });
 }
 
-/** Western: a nave, buttresses and a spire. */
-function gothic(L: Lot, h: number): void {
-  L.box(1.7, 0.72, 0.56, 0.25, 0, 0);
-  L.taper(1.7, 0.56, 1.7, 0.01, 0.46, 0.25, 0.72, 0);
-  for (let i = 0; i < 5; i++) {
-    const x = -0.36 + i * 0.32;
-    L.box(0.05, 0.56, 0.1, x, 0, 0.48, { w: 0.6 });
-    L.cyl(0.03, 0.14, x, 0.56, 0.48, { seg: 4, rTop: 0, edges: false });
-    L.line([[x, 0.52, 0.44], [x, 0.66, 0.36], [x, 0.7, 0.28]], 0.5);
-    if (i < 4) L.arch(x + 0.16, 0.14, 0.28, 0.12, 0.46, true, 0.45);
+/**
+ * Western, organic modernist: a cathedral grown rather than built — a
+ * swelling body with parabolic portals and branching columns inside them,
+ * and an uneven cluster of slender parabolic towers, pierced up their
+ * length and ending in bulbs. An original composition in that manner.
+ */
+function cathedral(L: Lot): void {
+  // The body: a ruled mound, wider than it is deep.
+  const W = 1.25;
+  const H = 1.25;
+  const SZ = 0.5;
+  const body: P2[] = [
+    [1.0, 0],
+    [0.99, 0.28],
+    [0.93, 0.55],
+    [0.8, 0.78],
+    [0.56, 0.94],
+    [0.28, 1.0],
+    [0, 1.02],
+  ];
+  L.lathe(
+    body.map(([r, y]) => [r * W, y * H] as P2),
+    24,
+    0,
+    0,
+    0,
+    { sz: SZ, edgeAngle: 70, edges: false },
+  );
+  const bodyR = (y: number) => {
+    const t = clamp(y / H, 0, 1.02);
+    for (let i = 1; i < body.length; i++) if (t <= body[i]![1]) return W * (body[i - 1]![0] + ((body[i]![0] - body[i - 1]![0]) * (t - body[i - 1]![1])) / (body[i]![1] - body[i - 1]![1]));
+    return 0;
+  };
+  /** A point on the body's front, at x and height y. */
+  const on = (x: number, y: number): V3 => {
+    const r = bodyR(y);
+    return [x, y, SZ * Math.sqrt(Math.max(0, r * r - x * x)) + 0.012];
+  };
+  for (let j = 0; j < 14; j++) {
+    const a = (j / 13) * PI;
+    L.line(body.map(([r, y]) => [cos(a) * r * W, y * H, sin(a) * r * W * SZ] as V3), 0.35, L_FAINT);
   }
-  L.box(0.52, 1.5, 0.52, -0.82, 0, 0.04);
-  L.arch(-0.82, 0.02, 0.3, 0.2, 0.42, true, 0.5);
-  L.ring(0.12, -0.82, 0.78, 0.3, { front: true, scallop: [8, 0.12], seg: 48, w: 0.45 });
-  L.ring(0.07, -0.82, 0.78, 0.3, { front: true, seg: 16, w: 0.4, col: L_FAINT });
-  for (const x of [-0.9, -0.74]) L.arch(x, 1.05, 0.3, 0.09, 0.36, true, 0.45);
-  L.cyl(0.3, h - 1.5, -0.82, 1.5, 0.04, { seg: 8, rTop: 0 });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.cyl(0.05, 0.36, -0.82 + sx * 0.23, 1.5, 0.04 + sz * 0.23, { seg: 4, rTop: 0, w: 0.6 });
-  L.line([[-0.82, h, 0.04], [-0.82, h + 0.16, 0.04]], 0.5);
+  // Portals: parabolic arches, each with a column that branches like a tree.
+  const portals: Array<[number, number, number]> = [
+    [-0.68, 0.34, 0.7],
+    [-0.08, 0.5, 1.0],
+    [0.56, 0.38, 0.8],
+  ];
+  for (const [cx, w, h] of portals) {
+    for (const k of [1, 0.72]) {
+      const pts: V3[] = [];
+      for (let i = 0; i <= 16; i++) {
+        const u = -1 + i / 8;
+        pts.push(on(cx + (u * w * k) / 2, h * k * (1 - u * u)));
+      }
+      L.line(pts, k === 1 ? 0.9 : 0.5, L_INK);
+    }
+    L.line([on(cx, 0), on(cx, h * 0.34)], 0.5);
+    for (const u of [-0.6, -0.25, 0.25, 0.6]) L.line([on(cx, h * 0.34), on(cx + u * w * 0.2, h * 0.5), on(cx + (u * w * 0.72) / 2, h * 0.72 * (1 - u * u))], 0.4);
+  }
+  // The towers: an uneven cluster, one larger than the rest.
+  const towers: Array<[number, number, number, number]> = [
+    // x, z, foot radius, height
+    [0.12, -0.08, 0.36, 4.3],
+    [-0.7, -0.02, 0.2, 3.0],
+    [-0.36, 0.2, 0.15, 2.15],
+    [0.7, 0.04, 0.22, 3.45],
+    [1.02, -0.12, 0.16, 2.5],
+    [0.42, 0.24, 0.13, 1.8],
+  ];
+  towers.forEach(([x, z, r0, h], ti) => {
+    // A parabolic taper with a spread foot: slender, never straight-sided.
+    const rf = (t: number) => r0 * (Math.pow(1 - t * 0.97, 0.42) + 0.22 * Math.pow(1 - t, 8));
+    const n = 18;
+    const prof: P2[] = [];
+    for (let i = 0; i <= n; i++) prof.push([rf(i / n), (i / n) * h]);
+    L.lathe(prof, 12, x, 0, z, { edgeAngle: 70, edges: false });
+    L.helix(rf, h, x, 0, z, { n: 6, turns: 0.35 * (ti % 2 ? -1 : 1), w: 0.4 });
+    L.helix(rf, h, x, 0, z, { n: 6, turns: -0.2 * (ti % 2 ? -1 : 1), w: 0.3, col: L_FAINT });
+    // The openings: short slots stepping up the tower, turning as they climb.
+    const rows = Math.round((h * 0.62) / 0.11);
+    for (let i = 0; i < rows; i++) {
+      const t = 0.3 + (0.62 * i) / rows;
+      for (let k = 0; k < 3; k++) {
+        const a = 0.5 + k * 1.05 + (i % 2) * 0.5;
+        const r = rf(t) + 0.004;
+        L.line([[x + cos(a) * r, t * h, z + sin(a) * r], [x + cos(a) * rf(t + 0.03), (t + 0.03) * h, z + sin(a) * rf(t + 0.03)]], 1.1);
+      }
+    }
+    // The finial: a bulb on a neck, and a point.
+    const b0 = r0 * 0.42;
+    const bulb: P2[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      bulb.push([b0 * (0.3 + 0.7 * sin(PI * Math.pow(t, 0.8))) * (1 - 0.5 * t), h - 0.02 + t * b0 * 3.2]);
+    }
+    L.lathe(bulb, 10, x, 0, z, { edgeAngle: 70, edges: false });
+    L.ring(b0 * 0.92, x, h - 0.02 + b0 * 1.3, z, { w: 0.45, seg: 12 });
+    L.line([[x, h + b0 * 3.1, z], [x, h + b0 * 4.6, z]], 0.5);
+  });
 }
 
 /** Western: a ribbed dome with a lantern, on a drum, over a porticoed block. */
@@ -1075,17 +1156,21 @@ function buildStatic(shared: Shared): City {
   hall(lot(2, 12.8, 1.1), 1.7);
 
   // ---- the near layer: low, so the city stands behind it.
-  obelisk((L = lot(3, -13.0, 1)), 1.9, -0.3);
-  obelisk(L, 1.5, 0.35, 0.2);
+  obelisk(lot(3, -13.0, 1), 1.9);
   earthen(lot(3, -11.1, 1), 0.95, 2.3);
   gate(lot(3, -8.5, 0.92));
   stepPyramid(lot(3, -6.0, 1), 5, 2.5, 1.5);
-  temple(lot(3, -3.3, 1), 2.1);
+  temple(lot(3, -3.5, 1), 2.1);
+  // The second obelisk stands in a small plaza between the colonnade and the domed hall.
+  L = lot(3, -2.0, 1, 0.62);
+  obelisk(L, 1.6);
+  L.ring(0.34, 0, 0.004, 0, { scallop: [12, 0.06], seg: 72, w: 0.45 });
+  L.ring(0.26, 0, 0.004, 0, { w: 0.35, col: L_FAINT });
   domeHall(lot(3, -0.6, 1), 1.5, 2.6, "pointed", true);
   pagoda(lot(3, 2.0, 1), 5, 0.95, 0.66);
   hypostyle(lot(3, 4.5, 1), 2.0, 0.78);
-  stupa(lot(3, 6.9, 1), 1.3, 2.3);
-  gothic(lot(3, 9.4, 1), 3.5);
+  cathedral(lot(3, 6.95, 1));
+  stupa(lot(3, 9.45, 1), 1.3, 2.3);
   screenWall(lot(3, 11.6, 1), 1.9, 1.05);
   shell(lot(3, 13.6, 1), 1.9, 0.9);
 
