@@ -17,7 +17,9 @@
  */
 import * as THREE from "three";
 import { createShared, type Drawable, type Machine, type Palette, type RGB, type Shared, type V3 } from "./engrave";
-import { vitruvian } from "./figure";
+import { vitruvian, VITRUVIAN_ACTS, VITRUVIAN_LOOP_S } from "./figure";
+
+export { VITRUVIAN_ACTS, VITRUVIAN_LOOP_S, type VitruvianAct } from "./figure";
 import { city, colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
 import { aircraft, house, locomotive } from "./timeline";
 import { weave, WEAVE_HALF, WEAVE_LENGTH } from "./weave";
@@ -83,6 +85,8 @@ export interface MachineStage {
   setDrag(x: number, y: number): void;
   /** Pause or resume the loop (off-screen, hidden tab). */
   setActive(active: boolean): void;
+  /** Jump the scene's clock to `seconds` (for captures and tests). */
+  setTime(seconds: number): void;
   /** Draw one frame now. */
   render(): void;
   destroy(): void;
@@ -190,6 +194,8 @@ interface SceneDef {
   fade?: Fade;
   /** Frame exactly this box [min, max] instead of the solids' bounds. */
   fit?: [V3, V3];
+  /** A narrative loop: each change of act is announced on window as "munerate:act". */
+  acts?: { loop: number; list: ReadonlyArray<{ act: string; start: number; end: number }> };
   build(s: Shared): Placed[];
 }
 
@@ -400,12 +406,13 @@ const SCENES: Record<SceneId, SceneDef> = {
   },
   vitruvian: {
     // Seen square-on, like the sheet it is drawn on; the scroll turns it a hair.
-    camera: cam({ az: 0, el: 0, fov: 24, margin: 1.0, sweep: 0.16, still: 4.76, relief: 0.85, pitch: 0.72, bend: 0.1, light: [-0.86, 0.3, 0.42] }),
+    camera: cam({ az: 0, el: 0, fov: 24, margin: 1.0, sweep: 0.16, still: 0.6, relief: 0.85, pitch: 0.72, bend: 0.1, light: [-0.86, 0.3, 0.42] }),
     fit: [
-      [-1.2, -0.3, -0.1],
-      [1.2, 2.28, 0.1],
+      [-1.26, -0.42, -0.1],
+      [1.26, 2.34, 0.1],
     ],
-    build: (s) => [{ m: vitruvian(s) }],
+    acts: { loop: VITRUVIAN_LOOP_S, list: VITRUVIAN_ACTS },
+    build: (s) => vitruvian(s).map((m, i) => ({ m, dressing: i > 0 })),
   },
   locomotive: {
     camera: cam({ az: 0.5, el: 0.1, margin: 1.02, sweep: 0.25, lift: 0.14, still: 2.4 }),
@@ -561,6 +568,18 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
   let bw = 1;
   let bh = 1;
 
+  // Narrative scenes say which act they are in, once at each change.
+  let actIndex = -1;
+  function announce(): void {
+    const acts = def.acts;
+    if (!acts || typeof window === "undefined") return;
+    const t = ((time % acts.loop) + acts.loop) % acts.loop;
+    const i = acts.list.findIndex((a) => t >= a.start && t < a.end);
+    if (i < 0 || i === actIndex) return;
+    actIndex = i;
+    window.dispatchEvent(new CustomEvent("munerate:act", { detail: { act: acts.list[i]!.act, progress: t / acts.loop } }));
+  }
+
   const dir = new THREE.Vector3();
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
@@ -644,6 +663,7 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     camera.lookAt(target);
     shared.uTime.value = time;
     for (const p of placed) p.m.update(time, shownProgress);
+    announce();
 
     // Draw into the shared context, then copy the picture across.
     if (hub.w < bw || hub.h < bh) {
@@ -697,6 +717,9 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     // A dark plate carries light lines: the lit side takes the weight.
     const lum = (v: RGB) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     shared.uInvert.value = lum(c.ground) < lum(c.ink) ? 1 : 0;
+    // The alarm tone, as tokens.css has it for each ground.
+    if (shared.uInvert.value) shared.uAlarm.value.setRGB(1, 0.61, 0.58);
+    else shared.uAlarm.value.setRGB(0.7, 0.15, 0.12);
     if (!raf) draw();
   }
 
@@ -728,6 +751,10 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       if (a === active) return;
       active = a;
       schedule();
+    },
+    setTime(seconds) {
+      time = seconds;
+      if (!raf) draw();
     },
     render: draw,
     destroy() {

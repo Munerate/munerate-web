@@ -1,0 +1,25 @@
+/* A word takes the accent, and a hairline beneath it, while its act plays. */
+.word {
+  background-image: linear-gradient(var(--teal), var(--teal));
+  background-repeat: no-repeat;
+  background-position: 0 96%;
+  background-size: 0% 0.045em;
+  transition:
+    color 600ms var(--ease-out),
+    background-size 900ms var(--ease-out);
+}
+
+.word[data-on] {
+  color: var(--mint);
+  background-size: 100% 0.045em;
+}
+
+:root:not([data-theme="dark"]) .word[data-on] {
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    transition: none;
+  }
+}

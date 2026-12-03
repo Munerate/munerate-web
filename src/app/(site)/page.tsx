@@ -7,6 +7,7 @@ import { MoneyFlow } from "@/components/moneyflow/MoneyFlow";
 import { LatestIssue } from "@/components/research/LatestIssue";
 import { SubscribeForm } from "@/components/research/SubscribeForm";
 import { AudienceRouter } from "@/components/site/AudienceRouter";
+import { CoverLine } from "@/components/site/CoverLine";
 import { Status } from "@/components/site/Status";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { StatusKey } from "@/content/site";
@@ -21,43 +22,43 @@ const INSTRUMENTS: Array<{
   label: string;
   open?: boolean;
 }> = [
-  {
-    year: "1688",
-    asset: "Ships",
-    instrument: "Marine insurance",
-    scene: "voyage",
-    label: "A sailing ship riding lines of engraved waves",
-  },
-  {
-    year: "1840s",
-    asset: "Railways",
-    instrument: "The railway bond",
-    scene: "locomotive",
-    label: "A steam locomotive running on engraved rails",
-  },
-  {
-    year: "1930s",
-    asset: "Homes",
-    instrument: "The long mortgage",
-    scene: "house",
-    label: "A house with smoke rising from its chimney",
-  },
-  {
-    year: "1970s",
-    asset: "Aircraft",
-    instrument: "The operating lease",
-    scene: "aircraft",
-    label: "A jet airliner in flight",
-  },
-  {
-    year: "2020s",
-    asset: "Robots",
-    instrument: "Not yet issued",
-    scene: "humanoid",
-    label: "A humanoid robot walking",
-    open: true,
-  },
-];
+    {
+      year: "1688",
+      asset: "Ships",
+      instrument: "Marine insurance",
+      scene: "voyage",
+      label: "A sailing ship riding lines of engraved waves",
+    },
+    {
+      year: "1840s",
+      asset: "Railways",
+      instrument: "The railway bond",
+      scene: "locomotive",
+      label: "A steam locomotive running on engraved rails",
+    },
+    {
+      year: "1930s",
+      asset: "Homes",
+      instrument: "The long mortgage",
+      scene: "house",
+      label: "A house with smoke rising from its chimney",
+    },
+    {
+      year: "1970s",
+      asset: "Aircraft",
+      instrument: "The operating lease",
+      scene: "aircraft",
+      label: "A jet airliner in flight",
+    },
+    {
+      year: "2020s",
+      asset: "Robots",
+      instrument: "Not yet issued",
+      scene: "humanoid",
+      label: "A humanoid robot walking",
+      open: true,
+    },
+  ];
 
 const GAPS = [
   {
@@ -70,7 +71,7 @@ const GAPS = [
   },
   {
     title: "No instrument yet",
-    text: "Local subsidies are starting deployment at home. No market instrument yet insures and finances a robot wherever it is sent.",
+    text: "Subsidies are starting deployment in China. No market instrument yet insures and finances a robot wherever it is sent.",
   },
 ];
 
@@ -146,37 +147,37 @@ const CLASSES: Array<{
   scene: "datahall" | "rack" | "fleet";
   label: string;
 }> = [
-  {
-    href: "/compute",
-    no: "I",
-    name: "Compute",
-    status: "open",
-    statusText: "Financing applications open",
-    text: "GPU clusters and data centres. Shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
-    scene: "datahall",
-    label: "A row of GPU racks in a data hall, drawn as an engraving",
-  },
-  {
-    href: "/inference-pools",
-    no: "II",
-    name: "Inference Pools",
-    status: "alpha",
-    statusText: "Open alpha",
-    text: "PodTorrent, our open-source inference network. Supply first, then paid demand, then financing of the machines. No token. Paid in dollars.",
-    scene: "rack",
-    label: "A GPU server rack with its sleds and fans, drawn as an engraving",
-  },
-  {
-    href: "/physical-ai",
-    no: "III",
-    name: "Physical AI",
-    status: "demo",
-    statusText: "Demo",
-    text: "Robots. A 300 to 850 credit score from work records, risk priced by zone for insurance, advances against verified work, and a factory twin.",
-    scene: "fleet",
-    label: "A humanoid, a quadruped, robot arms and drones, drawn as an engraving",
-  },
-];
+    {
+      href: "/compute",
+      no: "I",
+      name: "Compute",
+      status: "open",
+      statusText: "Financing applications open",
+      text: "GPU clusters and data centres. Shared telemetry, credit against contracted compute revenue, lease insurance, and placement with lenders and equity.",
+      scene: "datahall",
+      label: "A row of GPU racks in a data hall, drawn as an engraving",
+    },
+    {
+      href: "/inference-pools",
+      no: "II",
+      name: "Inference Pools",
+      status: "alpha",
+      statusText: "Open alpha",
+      text: "PodTorrent, our open-source inference network. Supply first, then paid demand, then financing of the machines. No token. Paid in dollars.",
+      scene: "rack",
+      label: "A GPU server rack with its sleds and fans, drawn as an engraving",
+    },
+    {
+      href: "/physical-ai",
+      no: "III",
+      name: "Physical AI",
+      status: "demo",
+      statusText: "Demo",
+      text: "Robots. A 300 to 850 credit score from work records, risk priced by zone for insurance, advances against verified work, and a factory twin.",
+      scene: "fleet",
+      label: "A humanoid, a quadruped, robot arms and drones, drawn as an engraving",
+    },
+  ];
 
 export default function Home() {
   return (
@@ -207,9 +208,7 @@ export default function Home() {
                 <p className="kicker">
                   <b>Finance for intelligence</b>
                 </p>
-                <h1 className="banner banner--xl">
-                  AI pays for what it uses, breaks and borrows
-                </h1>
+                <CoverLine />
                 <div className={styles.slip}>
                   <p className="lede">
                     Munerate is a financial rail for machines that work. We turn telemetry

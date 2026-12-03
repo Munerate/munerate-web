@@ -47,6 +47,8 @@ export const L_FAINT = 2;
 export const L_MINT = 3;
 /** A hairline: ink at a quarter strength, for construction lines. */
 export const L_HAIR = 4;
+/** A fault: the plate's alarm tone. Used sparingly, as an outline only. */
+export const L_ALARM = 5;
 
 export const MAX_LINKS = 28;
 
@@ -283,15 +285,16 @@ const LINE_FRAG = /* glsl */ `
   uniform vec3 uInk;
   uniform vec3 uTeal;
   uniform vec3 uMint;
+  uniform vec3 uAlarm;
   varying float vCol;
   varying float vSide;
   varying float vHalf;
   ${FADE_CHUNK}
   void main() {
     float a = 1.0 - smoothstep(vHalf - 0.5, vHalf + 0.5, abs(vSide));
-    vec3 col = vCol > 0.5 && vCol < 1.5 ? uTeal : vCol > 2.5 && vCol < 3.5 ? uMint : uInk;
+    vec3 col = vCol > 0.5 && vCol < 1.5 ? uTeal : vCol > 2.5 && vCol < 3.5 ? uMint : vCol > 4.5 ? uAlarm : uInk;
     if (vCol > 1.5 && vCol < 2.5) a *= 0.4;
-    if (vCol > 3.5) a *= 0.26;
+    if (vCol > 3.5 && vCol < 4.5) a *= 0.26;
     a *= fade();
     if (a < 0.01) discard;
     gl_FragColor = vec4(col, a);
@@ -305,6 +308,7 @@ export interface Shared {
   uGround: { value: THREE.Color };
   uTeal: { value: THREE.Color };
   uMint: { value: THREE.Color };
+  uAlarm: { value: THREE.Color };
   uLight: { value: THREE.Vector3 };
   uDpr: { value: number };
   uTime: { value: number };
@@ -329,6 +333,7 @@ export function createShared(): Shared {
     uGround: { value: new THREE.Color(0xf7f3e9) },
     uTeal: { value: new THREE.Color(0x10b39e) },
     uMint: { value: new THREE.Color(0x7ee6d1) },
+    uAlarm: { value: new THREE.Color(1, 0.61, 0.58) },
     // View space: over the viewer's left shoulder, from above.
     uLight: { value: new THREE.Vector3(-0.55, 0.72, 0.62).normalize() },
     uDpr: { value: 1 },
@@ -698,7 +703,7 @@ export class Machine implements Drawable {
     const line = new THREE.ShaderMaterial({
       vertexShader: LINE_VERT,
       fragmentShader: LINE_FRAG,
-      uniforms: { uLinks, ...fades, uInk: shared.uInk, uTeal: shared.uTeal, uMint: shared.uMint, uWidth: shared.uLine },
+      uniforms: { uLinks, ...fades, uInk: shared.uInk, uTeal: shared.uTeal, uMint: shared.uMint, uAlarm: shared.uAlarm, uWidth: shared.uLine },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,

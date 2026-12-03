@@ -13,7 +13,8 @@
  * that could be mistaken for a character.
  */
 import * as THREE from "three";
-import { Builder, L_FAINT, L_HAIR, L_INK, L_MINT, L_TEAL, TEAL, type Link, type Machine, type Shared, type V3 } from "./engrave";
+import { Builder, L_ALARM, L_FAINT, L_HAIR, L_INK, L_MINT, L_TEAL, TEAL, type Drawable, type Link, type Shared, type V3 } from "./engrave";
+import { flow, trace } from "./trace";
 
 const TAU = Math.PI * 2;
 const sin = Math.sin;
@@ -91,14 +92,18 @@ function armGhost(b: Builder, l: Link, s: number, col: number): void {
   b.circle(l, 0.009, { at: [s * ARM.wrist, 0, 0], axis: "z", w: 0.42, col, seg: 12 });
 }
 
-function leg(b: Builder, l: Link): void {
+/** Builds a leg on `l` and returns the knee link carrying shin and foot. */
+function leg(b: Builder, l: Link): Link {
   member(b, l, [0, 0], [0, -0.13], 0.04, 0.05);
   member(b, l, [0, -0.13], [0, -LEG.knee], 0.05, 0.03);
-  member(b, l, [0, -LEG.knee], [0, -LEG.knee - 0.12], 0.029, 0.037);
-  member(b, l, [0, -LEG.knee - 0.12], [0, -LEG.ankle], 0.037, 0.018);
-  joint(b, l, [0, -LEG.knee], 0.035);
-  joint(b, l, [0, -LEG.ankle], 0.022);
-  b.taper(l, 0.062, 0.2, 0.04, 0.11, 0.044, { at: [0, -LEG.sole + 0.022, 0.05], w: 0.45 });
+  const K = b.link(l, [0, -LEG.knee, 0]);
+  const shin = LEG.ankle - LEG.knee;
+  member(b, K, [0, 0], [0, -0.12], 0.029, 0.037);
+  member(b, K, [0, -0.12], [0, -shin], 0.037, 0.018);
+  joint(b, K, [0, 0], 0.035);
+  joint(b, K, [0, -shin], 0.022);
+  b.taper(K, 0.062, 0.2, 0.04, 0.11, 0.044, { at: [0, -(LEG.sole - LEG.knee) + 0.022, 0.05], w: 0.45 });
+  return K;
 }
 
 function legGhost(b: Builder, l: Link, col: number): void {
@@ -116,7 +121,32 @@ function braid(b: Builder, l: Link, r: number, k: number, amp: number, strands: 
   for (let j = 0; j < strands; j++) b.circle(l, r, { axis: "z", rot: [0, 0, (j * TAU) / k / strands], scallop: [k, amp], w, col, seg: k * 10 });
 }
 
-export function vitruvian(shared: Shared): Machine {
+export type VitruvianAct = "rest" | "uses" | "breaks" | "borrows" | "pays";
+
+/** The narrative, in seconds from the start of the loop. */
+export const VITRUVIAN_LOOP_S = 40;
+export const VITRUVIAN_ACTS: ReadonlyArray<{ act: VitruvianAct; start: number; end: number }> = [
+  { act: "rest", start: 0, end: 1.5 },
+  { act: "uses", start: 1.5, end: 9.5 },
+  { act: "pays", start: 9.5, end: 12 },
+  { act: "breaks", start: 12, end: 20 },
+  { act: "pays", start: 20, end: 22.5 },
+  { act: "borrows", start: 22.5, end: 30.5 },
+  { act: "pays", start: 30.5, end: 38.5 },
+  { act: "rest", start: 38.5, end: 40 },
+];
+
+const seg = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const ease = (x: number) => x * x * (3 - 2 * x);
+/** 0 outside [a, b], rising over `inS` after a and falling over `outS` before b. */
+const env = (t: number, a: number, b: number, inS = 0.9, outS = 0.9) => ease(seg(t, a, a + inS)) * (1 - ease(seg(t, b - outS, b)));
+
+/** Where settlements go: from the chest to a tally on the square's edge. */
+const CHEST: V3 = [0, 1.385, 0.09];
+const TALLY: V3 = [H / 2, 1.125, 0.02];
+
+export function vitruvian(shared: Shared): Drawable[] {
+
   const b = new Builder();
   const B = b.base;
 
@@ -284,29 +314,146 @@ export function vitruvian(shared: Shared): Machine {
   // Limbs.
   const arms: Link[] = [];
   const legs: Link[] = [];
+  const knees: Link[] = [];
   for (const s of [1, -1]) {
     const A = b.link(B, [s * SHOULDER[0], SHOULDER[1], 0]);
     arm(b, A, s);
     arms.push(A);
     const Lg = b.link(B, [s * HIP[0], HIP[1], 0]);
-    leg(b, Lg);
+    knees.push(leg(b, Lg));
     legs.push(Lg);
   }
 
+  // ------------------------------------------------- the narrative's props
+
+  // Gauge track: a hair ring outside the circle, zero at the top.
+  const GR = R + 0.135;
+  b.circle(B, GR, { at: [0, NAVEL, CZ], axis: "z", w: 0.35, col: L_HAIR, seg: 220 });
+  b.line(B, [[0, NAVEL + GR - 0.03, CZ], [0, NAVEL + GR + 0.03, CZ]], { w: 0.5, col: L_FAINT });
+  // The tally on the square's edge: five places, struck one by one.
+  for (let i = 0; i < 5; i++) b.line(B, [[TALLY[0] + 0.035 + i * 0.022, TALLY[1] - 0.03, CZ], [TALLY[0] + 0.035 + i * 0.022, TALLY[1] + 0.03, CZ]], { w: 0.4, col: L_HAIR });
+  // Seals: coin-sized rosettes that carry a payment.
+  const seals: Link[] = [];
+  for (let i = 0; i < 3; i++) {
+    const S = b.link(B, CHEST);
+    for (const d of [0, Math.PI / 6]) b.circle(S, 0.028, { axis: "z", rot: [0, 0, d], scallop: [6, 0.2], w: 0.7, col: L_TEAL, seg: 72 });
+    b.circle(S, 0.011, { axis: "z", w: 0.7, col: L_TEAL, seg: 14 });
+    S.scale.setScalar(0);
+    seals.push(S);
+  }
+  // The fault ring: an outline in the alarm tone round one knee.
+  const Fault = b.link(knees[0]!, [0, 0, 0.002]);
+  b.circle(Fault, 0.052, { axis: "z", w: 1.0, col: L_ALARM, seg: 30 });
+  b.circle(Fault, 0.066, { axis: "z", w: 0.4, col: L_ALARM, seg: 34, arc: [0.4, 2.2] });
+  Fault.scale.setScalar(0);
+
   const m = b.build(shared);
-  m.animate = (t) => {
-    // One slow breath from the first pose to the second and back, resting
-    // a while at each end.
-    const c = 0.5 - 0.5 * cos(t * 0.33);
-    const p = c * c * (3 - 2 * c);
+
+  // Lines drawn in time.
+  const gauge = trace(shared, [
+    { pts: Array.from({ length: 181 }, (_, i) => [GR * sin((i / 180) * TAU), NAVEL + GR * cos((i / 180) * TAU), CZ] as V3), col: L_TEAL, w: 1.0 },
+  ]);
+  const payLine = trace(shared, [{ pts: [CHEST, TALLY], col: L_FAINT, w: 0.5 }]);
+  payLine.to.value = 1;
+  const tally = trace(
+    shared,
+    Array.from({ length: 5 }, (_, i) => ({ pts: [[TALLY[0] + 0.035 + i * 0.022, TALLY[1] - 0.03, 0.02], [TALLY[0] + 0.035 + i * 0.022, TALLY[1] + 0.03, 0.02]] as V3[], col: L_TEAL, w: 1.0 })),
+    true,
+  );
+  // The fault: a hairline fracture below the knee and a callout to it.
+  const kx = HIP[0];
+  const ky = HIP[1] - LEG.knee;
+  const fracture = trace(
+    shared,
+    [
+      { pts: [[kx - 0.05, ky - 0.075, 0.06], [kx - 0.02, ky - 0.06, 0.06], [kx - 0.008, ky - 0.085, 0.06], [kx + 0.02, ky - 0.068, 0.06], [kx + 0.05, ky - 0.092, 0.06]], col: L_ALARM, w: 0.8 },
+      { pts: [[kx + 0.075, ky - 0.02, 0.06], [kx + 0.3, ky - 0.2, 0.06], [kx + 0.44, ky - 0.2, 0.06]], col: L_ALARM, w: 0.5 },
+      { pts: Array.from({ length: 17 }, (_, i) => [kx + 0.465 + 0.025 * cos((i / 16) * TAU + Math.PI), ky - 0.2 + 0.025 * sin((i / 16) * TAU + Math.PI), 0.06] as V3), col: L_ALARM, w: 0.6 },
+    ],
+    true,
+  );
+  // The term: a bracket beneath the scale that is drawn, then worked off.
+  const ty = sy - 0.1;
+  const term = trace(shared, [
+    { pts: [[-h2, ty + 0.03, 0.02], [-h2, ty, 0.02], [h2, ty, 0.02], [h2, ty + 0.03, 0.02]], col: L_TEAL, w: 1.0 },
+  ]);
+  // USES: a current through the hands and chest, loose in, in step out.
+  const current = flow(shared, { mode: "through", a: [-R - 0.1, SHOULDER[1], 0.1], b: [R + 0.1, SHOULDER[1], 0.1], lines: 16, spread: 0.11, waist: [-0.86, 0, 0.86] }, 150);
+  // BORROWS: capital in from the circle, converging on the chest.
+  const capital = flow(shared, { mode: "into", a: [0, 0, 0], b: CHEST, lines: 14, spread: 0.2, centre: [0, NAVEL, 0.1], radius: R - 0.02, angle: 0.98 });
+
+  /** One seal's trip: u 0..1 from the chest to the tally. */
+  const send = (S: Link, u: number) => {
+    if (u <= 0 || u >= 1) {
+      S.scale.setScalar(0);
+      return;
+    }
+    const e = ease(u);
+    S.position.set(CHEST[0] + (TALLY[0] - CHEST[0]) * e, CHEST[1] + (TALLY[1] - CHEST[1]) * e, 0.1);
+    S.scale.setScalar(0.4 + 0.9 * sin(u * Math.PI));
+    S.rotation.z = u * 4;
+  };
+
+  m.animate = (time) => {
+    const t = ((time % VITRUVIAN_LOOP_S) + VITRUVIAN_LOOP_S) % VITRUVIAN_LOOP_S;
+
+    // Pose: the first figure at rest; the second only when capital allows it.
+    const p = ease(seg(t, 24.5, 29.5)) * (1 - ease(seg(t, 35.8, 38.4)));
+    const work = env(t, 1.5, 9.5);
+    const fault = ease(seg(t, 13, 14.3)) * (1 - ease(seg(t, 17.0, 18.4)));
     for (let i = 0; i < 2; i++) {
       const s = i === 0 ? 1 : -1;
-      arms[i]!.rotation.z = s * ARM_LIFT * p;
+      // Working: the arms draw the current through, a slow pull and return.
+      arms[i]!.rotation.z = s * (ARM_LIFT * p + work * 0.06 * sin(t * 1.5 + i * Math.PI));
       legs[i]!.rotation.z = s * LEG_SPREAD * p;
     }
-    C1.rotation.z = t * 0.012;
-    C2.rotation.z = -t * 0.009;
-    Hd.rotation.z = 0.012 * sin(t * 0.33);
+    // Breaks: one knee lets go. The shin drops out of true and hangs there.
+    legs[0]!.rotation.z += 0.045 * fault;
+    knees[0]!.rotation.z = -0.27 * fault + 0.008 * fault * sin(t * 9);
+    Fault.scale.setScalar(Math.min(1, fault * 3) * (1 + 0.08 * sin(t * 6)));
+    fracture.to.value = seg(t, 13.6, 15.0);
+    fracture.alpha.value = 1 - ease(seg(t, 17.2, 18.4));
+    Hd.rotation.z = 0.012 * sin(t * 0.33) - 0.05 * fault + 0.03 * work * sin(t * 0.75);
+
+    // Flows.
+    current.gain.value = work;
+    capital.gain.value = env(t, 22.8, 30.6, 1.2, 1.0);
+
+    // Gauge: fills as something is consumed, empties as it is paid for.
+    const repay = seg(t, 30.8, 37.4);
+    gauge.to.value =
+      t < 9.5
+        ? seg(t, 2.2, 9.3)
+        : t < 12
+          ? 1 - ease(seg(t, 9.6, 11.8))
+          : t < 20
+            ? 0.5 * ease(seg(t, 13.2, 17.4))
+            : t < 22.5
+              ? 0.5 * (1 - ease(seg(t, 20.1, 22.3)))
+              : t < 30.5
+                ? ease(seg(t, 23.2, 29.6))
+                : 1 - (Math.floor(repay * 6) + ease(seg((repay * 6) % 1, 0.55, 1))) / 6;
+
+    // Pays: seals travel from the chest to the tally.
+    const paying = Math.max(env(t, 9.5, 12, 0.3, 0.4), env(t, 20, 22.5, 0.3, 0.4), env(t, 30.5, 38.5, 0.4, 0.8));
+    payLine.alpha.value = paying;
+    for (let k = 0; k < seals.length; k++) {
+      let u = 0;
+      for (const start of [9.6 + k * 0.5, 20.1 + k * 0.5, 30.9 + k * 1.1, 30.9 + (k + 3) * 1.1]) {
+        const v = seg(t, start, start + 1.35);
+        if (v > 0 && v < 1) u = v;
+      }
+      send(seals[k]!, u);
+    }
+    const struck = (t >= 11.2 ? 1 : 0) + (t >= 21.7 ? 1 : 0) + 3 * ease(seg(t, 32, 37.6));
+    tally.to.value = struck / 5;
+    tally.alpha.value = 1 - ease(seg(t, 38.6, 39.7));
+
+    // The term bar: drawn when capital arrives, worked off as it is repaid.
+    term.to.value = t < 30.8 ? ease(seg(t, 25, 28.2)) : 1 - repay;
+
+    C1.rotation.z = time * 0.012;
+    C2.rotation.z = -time * 0.009;
   };
-  return m;
+  return [m, gauge, payLine, tally, fracture, term, current, capital];
 }
