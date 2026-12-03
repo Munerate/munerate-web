@@ -17,7 +17,7 @@
  */
 import * as THREE from "three";
 import { createShared, type Drawable, type Machine, type Palette, type RGB, type Shared, type V3 } from "./engrave";
-import { vitruvian, VITRUVIAN_ACTS, VITRUVIAN_LOOP_S } from "./figure";
+import { vitruvian } from "./figure";
 
 export { VITRUVIAN_ACTS, VITRUVIAN_LOOP_S, type VitruvianAct } from "./figure";
 import { city, colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
@@ -79,6 +79,13 @@ export interface MachineStage {
   setPalette(colors: Palette): void;
   /** Scroll position of the stage through the viewport, 0..1. */
   setProgress(progress: number): void;
+  /**
+   * How much of the stage's box is inside the viewport, 0..1: rising as it
+   * enters, 1 while it is wholly on screen, falling as it leaves. Scenes
+   * that form on scroll (the Vitruvian) are driven by this; others ignore
+   * it. `immediate` skips the smoothing.
+   */
+  setVisibility(visible: number, immediate?: boolean): void;
   /** Pointer in -1..1 on both axes, for a little parallax. */
   setPointer(x: number, y: number): void;
   /** A drag offset in -1..1; the view orbits toward it and eases back at 0,0. */
@@ -194,8 +201,12 @@ interface SceneDef {
   fade?: Fade;
   /** Frame exactly this box [min, max] instead of the solids' bounds. */
   fit?: [V3, V3];
-  /** A narrative loop: each change of act is announced on window as "munerate:act". */
-  acts?: { loop: number; list: ReadonlyArray<{ act: string; start: number; end: number }> };
+  /**
+   * The scene forms as it scrolls into view: its drawables are given the
+   * stage's visibility (0..1) instead of its scroll progress, and its act is
+   * announced on window as "munerate:act" at each change.
+   */
+  forms?: boolean;
   build(s: Shared): Placed[];
 }
 
@@ -411,7 +422,7 @@ const SCENES: Record<SceneId, SceneDef> = {
       [-1.26, -0.42, -0.1],
       [1.26, 2.34, 0.1],
     ],
-    acts: { loop: VITRUVIAN_LOOP_S, list: VITRUVIAN_ACTS },
+    forms: true,
     build: (s) => vitruvian(s).map((m, i) => ({ m, dressing: i > 0 })),
   },
   locomotive: {
@@ -567,18 +578,35 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
   let dead = false;
   let bw = 1;
   let bh = 1;
+  let frameDt = 0;
 
   // Narrative scenes say which act they are in, once at each change.
-  let actIndex = -1;
+  let lastAct = "";
+  const narrator = placed.find((p) => p.m.act)?.m;
   function announce(): void {
-    const acts = def.acts;
-    if (!acts || typeof window === "undefined") return;
-    const t = ((time % acts.loop) + acts.loop) % acts.loop;
-    const i = acts.list.findIndex((a) => t >= a.start && t < a.end);
-    if (i < 0 || i === actIndex) return;
-    actIndex = i;
-    window.dispatchEvent(new CustomEvent("munerate:act", { detail: { act: acts.list[i]!.act, progress: t / acts.loop } }));
+    if (!narrator?.act || typeof window === "undefined") return;
+    const now = narrator.act();
+    if (now.act === lastAct) return;
+    lastAct = now.act;
+    window.dispatchEvent(new CustomEvent("munerate:act", { detail: now }));
   }
+
+  // Forming on scroll: the raw visibility is eased, then followed closely
+  // (critically damped), so scroll jitter is smoothed without the figure
+  // ever trailing far behind the page.
+  const forms = !!def.forms;
+  let visTarget = forms ? 0 : 1;
+  let formedness = forms ? 0 : 1;
+  let intro = -1; // seconds into a first formation that began on screen
+  const shape = (v: number) => {
+    // The first form sits in the middle band of the stage, so nothing
+    // changes until that band is on screen (a little over half the box in
+    // view, from either edge). The change then runs over the remaining
+    // scroll and completes just before the box is wholly inside, so the
+    // follow has landed by the time it is.
+    const x = clamp((v - 0.56) / 0.4, 0, 1);
+    return x * x * (3 - 2 * x);
+  };
 
   const dir = new THREE.Vector3();
   const right = new THREE.Vector3();
@@ -651,8 +679,9 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     shownProgress += (progress - shownProgress) * (motion ? 0.12 : 1);
     pointer.sx += (pointer.x - pointer.sx) * (motion ? 0.06 : 1);
     pointer.sy += (pointer.y - pointer.sy) * (motion ? 0.06 : 1);
-    drag.sx += (drag.x - drag.sx) * (motion ? 0.1 : 1);
-    drag.sy += (drag.y - drag.sy) * (motion ? 0.1 : 1);
+    const mayTurn = forms && formedness < 1 ? 0 : 1;
+    drag.sx += (drag.x * mayTurn - drag.sx) * (motion ? 0.1 : 1);
+    drag.sy += (drag.y * mayTurn - drag.sy) * (motion ? 0.1 : 1);
     const still = def.camera.sweep === 0;
     const az = def.camera.az + (still ? 0 : (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07 - drag.sx * 0.55);
     const el = def.camera.el + (still ? 0 : (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035 + drag.sy * 0.3);
@@ -662,7 +691,21 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     camera.position.copy(target).addScaledVector(dir, dist);
     camera.lookAt(target);
     shared.uTime.value = time;
-    for (const p of placed) p.m.update(time, shownProgress);
+    if (forms) {
+      const want = motion ? shape(visTarget) : 1;
+      if (!motion) formedness = 1;
+      else if (intro >= 0) {
+        // Arrived already on screen: form once, in time, then follow scroll.
+        intro += frameDt;
+        const u = clamp(intro / 2.6, 0, 1);
+        formedness = Math.min(want, u * u * (3 - 2 * u));
+        if (u >= 1 || want < 0.5) intro = -1;
+      } else {
+        formedness += (want - formedness) * (1 - Math.exp(-frameDt * 14));
+        if (Math.abs(want - formedness) < 0.004) formedness = want;
+      }
+    }
+    for (const p of placed) p.m.update(time, forms ? formedness : shownProgress);
     announce();
 
     // Draw into the shared context, then copy the picture across.
@@ -686,7 +729,9 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
     time += dt;
+    frameDt = dt;
     draw();
+    frameDt = 0;
     raf = requestAnimationFrame(frame);
   }
 
@@ -742,6 +787,16 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       pointer.y = clamp(y, -1, 1);
       if (!raf && active && motion) draw();
     },
+    setVisibility(v, immediate = false) {
+      const first = visTarget === 0 && formedness === 0 && intro < 0;
+      visTarget = clamp(v, 0, 1);
+      if (!forms) return;
+      if (immediate) {
+        formedness = shape(visTarget);
+        intro = -1;
+      } else if (first && visTarget >= 0.999 && motion) intro = 0;
+      if (!raf && active) draw();
+    },
     setDrag(x, y) {
       drag.x = clamp(x, -1, 1);
       drag.y = clamp(y, -1, 1);
@@ -754,6 +809,7 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     },
     setTime(seconds) {
       time = seconds;
+      for (const p of placed) p.m.seek?.(seconds);
       if (!raf) draw();
     },
     render: draw,

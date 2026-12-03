@@ -58,6 +58,14 @@ export function MachineStage({ scene, className, label, bleed = true, interactiv
       const r = wrap.getBoundingClientRect();
       const vh = window.innerHeight || 1;
       stage.setProgress((vh - r.top) / (vh + r.height));
+      // How much of the box is inside the viewport: rising as it comes in
+      // from below, 1 while the whole box is on screen, falling as it leaves
+      // through the top. (A box taller than the viewport counts as wholly in
+      // once it covers the screen.)
+      const h = Math.min(r.height, vh) || 1;
+      const visible = Math.max(0, Math.min(1, (vh - r.top) / h, r.bottom / h));
+      stage.setVisibility(visible);
+      wrap.dataset.visible = visible.toFixed(2);
     };
     const onScroll = () => {
       if (ticking || !near) return;

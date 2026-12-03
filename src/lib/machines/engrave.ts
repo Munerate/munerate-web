@@ -628,6 +628,10 @@ export interface Drawable {
   measure(times: number[]): void;
   update(t: number, progress: number): void;
   dispose(): void;
+  /** For a narrative scene: which act it is in. */
+  act?(): { act: string; progress: number };
+  /** For a narrative scene: jump its clock (captures and tests). */
+  seek?(seconds: number): void;
 }
 
 /** A built machine: three meshes sharing one array of link matrices. */

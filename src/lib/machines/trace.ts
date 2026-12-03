@@ -358,3 +358,131 @@ export function flow(shared: Shared, spec: FlowSpec, segments = 110): Flow {
   });
   return Object.assign(d, { gain });
 }
+
+// -------------------------------------------------------------------- morph
+
+export interface MorphPair {
+  /** The line at m = 0 and at m = 1: the same number of points in each. */
+  src: V3[];
+  dst: V3[];
+  col: number;
+  w: number;
+  /** 0 moves first, 1 last. */
+  delay: number;
+  /** How strongly the line shows at m = 0 (default 0.5). */
+  srcStrength?: number;
+  /** How far it swings aside on the way, as a fraction of its travel (default 0.16; 0 = straight). */
+  swing?: number;
+}
+
+export interface Morph extends Drawable {
+  /** 0 = every line at its source, 1 = every line at its destination. */
+  m: { value: number };
+}
+
+/**
+ * Lines that travel from one drawing to another. Each keeps its identity:
+ * a fin becomes a contour, a rectangle becomes a square, a straight rail
+ * bends into a ring. They leave in order of `delay` and swing out along a
+ * shallow arc on the way, so every moment between is an exploded drawing.
+ * Depth-tested, so at m = 1 they sit behind the solids like drawn lines.
+ */
+export function morph(shared: Shared, pairs: MorphPair[]): Morph {
+  const s0: number[] = [];
+  const s1: number[] = [];
+  const t0: number[] = [];
+  const t1: number[] = [];
+  const misc: number[] = []; // w, col, delay, srcStrength
+  const swing: number[] = [];
+  for (const p of pairs) {
+    const n = Math.min(p.src.length, p.dst.length);
+    for (let i = 1; i < n; i++) {
+      s0.push(...p.src[i - 1]!);
+      s1.push(...p.src[i]!);
+      t0.push(...p.dst[i - 1]!);
+      t1.push(...p.dst[i]!);
+      misc.push(p.w, p.col, p.delay, p.srcStrength ?? 0.5);
+      swing.push(p.swing ?? 0.16);
+    }
+  }
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(QUAD, 3));
+  geo.setIndex([0, 1, 2, 2, 1, 3]);
+  geo.setAttribute("iS0", new THREE.InstancedBufferAttribute(new Float32Array(s0), 3));
+  geo.setAttribute("iS1", new THREE.InstancedBufferAttribute(new Float32Array(s1), 3));
+  geo.setAttribute("iT0", new THREE.InstancedBufferAttribute(new Float32Array(t0), 3));
+  geo.setAttribute("iT1", new THREE.InstancedBufferAttribute(new Float32Array(t1), 3));
+  geo.setAttribute("iMisc", new THREE.InstancedBufferAttribute(new Float32Array(misc), 4));
+  geo.setAttribute("iSwing", new THREE.InstancedBufferAttribute(new Float32Array(swing), 1));
+  geo.instanceCount = misc.length / 4;
+  const m = { value: 1 };
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: /* glsl */ `
+      attribute vec3 iS0;
+      attribute vec3 iS1;
+      attribute vec3 iT0;
+      attribute vec3 iT1;
+      attribute vec4 iMisc;
+      attribute float iSwing;
+      uniform vec2 uRes;
+      uniform float uWidth;
+      uniform float uM;
+      varying float vCol;
+      varying float vE;
+      varying float vSrc;
+      varying float vSide;
+      varying float vHalf;
+      varying vec3 vW;
+      varying float vDepth;
+      vec3 place(vec3 s, vec3 t, float e) {
+        vec3 d = t - s;
+        // Swing out to the side on the way: a shallow arc, not a straight slide.
+        vec3 side = vec3(-d.y, d.x, 0.0);
+        return mix(s, t, e) + side * iSwing * sin(e * 3.14159265);
+      }
+      void main() {
+        float span = 0.42;
+        float e = clamp((uM - iMisc.z * span) / (1.0 - span), 0.0, 1.0);
+        e = e * e * (3.0 - 2.0 * e);
+        vec4 wa = modelMatrix * vec4(place(iS0, iT0, e), 1.0);
+        vec4 wb = modelMatrix * vec4(place(iS1, iT1, e), 1.0);
+        float w = uWidth * mix(0.5, iMisc.x, e);
+        ${EXPAND}
+        vCol = iMisc.y;
+        vE = e;
+        vSrc = iMisc.w;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying float vCol;
+      varying float vE;
+      varying float vSrc;
+      varying float vSide;
+      varying float vHalf;
+      ${COLOUR}
+      ${FADE_CHUNK}
+      void main() {
+        float a = 1.0 - smoothstep(vHalf - 0.5, vHalf + 0.5, abs(vSide));
+        // Plain ink at the source; the line takes its own colour as it lands.
+        vec3 col = mix(uInk, slot(vCol), smoothstep(0.6, 1.0, vE));
+        a *= mix(vSrc, strength(vCol), vE) * fade();
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+    uniforms: { ...fades(shared), uM: m },
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  const d = drawable(mesh, () => {
+    geo.dispose();
+    mat.dispose();
+  });
+  // Drawn with the machine's own lines, not over the top of everything.
+  mesh.renderOrder = 2;
+  return Object.assign(d, { m });
+}
