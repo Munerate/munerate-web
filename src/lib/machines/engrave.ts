@@ -44,6 +44,9 @@ export const DARK = 3;
 export const L_INK = 0;
 export const L_TEAL = 1;
 export const L_FAINT = 2;
+export const L_MINT = 3;
+/** A hairline: ink at a quarter strength, for construction lines. */
+export const L_HAIR = 4;
 
 export const MAX_LINKS = 28;
 
@@ -59,7 +62,7 @@ const LINK_CHUNK = /* glsl */ `
  * canvas border (vignette), outward along the floor, downward, and into
  * the distance.
  */
-const FADE_CHUNK = /* glsl */ `
+export const FADE_CHUNK = /* glsl */ `
   uniform vec2 uRes;
   uniform float uVig;
   uniform vec4 uFadeR;
@@ -126,6 +129,8 @@ const SOLID_FRAG = /* glsl */ `
   uniform float uAlpha;
   uniform float uInvert;
   uniform float uPitch;
+  uniform float uRelief;
+  uniform float uBend;
   varying vec3 vN;
   varying float vAccent;
   varying float vPhase;
@@ -154,14 +159,16 @@ const SOLID_FRAG = /* glsl */ `
     float deep = uInvert > 0.5 ? 1.0 - smoothstep(0.0, 0.22, shade) : smoothstep(0.62, 1.0, shade);
 
     vec2 p = gl_FragCoord.xy / uDpr;
-    float bend = (n.x * 7.0 - n.y * 11.0) * uPitch / 3.4;
+    float bend = (n.x * 7.0 - n.y * 11.0) * uPitch / 3.4 * uBend;
     float t = uTime * 0.22;
     // A hair of a line everywhere, so the whole form is made of lines; the
     // line swells with the tone. Light lines on a dark plate are kept finer:
     // they read stronger than ink on paper.
     float wMax = uInvert > 0.5 ? 0.34 : 0.5;
-    float ink = relief(p, 1.42, uPitch, 1.7, 0.085, t, bend, 0.07 + tone * wMax) * (0.4 + 0.6 * tone);
-    if (deep > 0.02) ink = max(ink, relief(p, 1.68, uPitch * 1.13, 1.7, 0.096, -t * 1.3 + 1.0, -bend * 0.8, deep * (wMax - 0.08)) * (0.45 + 0.55 * deep));
+    // uRelief < 1 is a lighter hand: finer lines, and no second course.
+    wMax *= uRelief;
+    float ink = relief(p, 1.42, uPitch, 1.7, 0.085, t, bend, 0.07 + tone * wMax) * (0.4 + 0.6 * tone) * mix(0.75, 1.0, uRelief);
+    if (deep > 0.02 && uRelief > 0.8) ink = max(ink, relief(p, 1.68, uPitch * 1.13, 1.7, 0.096, -t * 1.3 + 1.0, -bend * 0.8, deep * (wMax - 0.08)) * (0.45 + 0.55 * deep));
 
     vec3 base = uGround;
     float fill = uAlpha;
@@ -275,14 +282,16 @@ const LINE_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uInk;
   uniform vec3 uTeal;
+  uniform vec3 uMint;
   varying float vCol;
   varying float vSide;
   varying float vHalf;
   ${FADE_CHUNK}
   void main() {
     float a = 1.0 - smoothstep(vHalf - 0.5, vHalf + 0.5, abs(vSide));
-    vec3 col = vCol > 0.5 && vCol < 1.5 ? uTeal : uInk;
-    if (vCol > 1.5) a *= 0.4;
+    vec3 col = vCol > 0.5 && vCol < 1.5 ? uTeal : vCol > 2.5 && vCol < 3.5 ? uMint : uInk;
+    if (vCol > 1.5 && vCol < 2.5) a *= 0.4;
+    if (vCol > 3.5) a *= 0.26;
     a *= fade();
     if (a < 0.01) discard;
     gl_FragColor = vec4(col, a);
@@ -302,6 +311,8 @@ export interface Shared {
   uAlpha: { value: number };
   uInvert: { value: number };
   uPitch: { value: number };
+  uRelief: { value: number };
+  uBend: { value: number };
   uRes: { value: THREE.Vector2 };
   uHull: { value: number };
   uLine: { value: number };
@@ -327,6 +338,8 @@ export function createShared(): Shared {
     uAlpha: { value: 0.44 },
     uInvert: { value: 0 },
     uPitch: { value: 4.0 },
+    uRelief: { value: 1 },
+    uBend: { value: 1 },
     uRes: { value: new THREE.Vector2(1, 1) },
     uHull: { value: 1.1 },
     uLine: { value: 1 },
@@ -602,8 +615,18 @@ interface Raw {
   lc: number[];
 }
 
+/** Anything a stage can place, fit a camera to, animate and dispose. */
+export interface Drawable {
+  readonly group: THREE.Group;
+  readonly bounds: THREE.Box3;
+  offset: number;
+  measure(times: number[]): void;
+  update(t: number, progress: number): void;
+  dispose(): void;
+}
+
 /** A built machine: three meshes sharing one array of link matrices. */
-export class Machine {
+export class Machine implements Drawable {
   readonly group = new THREE.Group();
   readonly links: Link[];
   readonly bounds = new THREE.Box3();
@@ -648,6 +671,8 @@ export class Machine {
         uAlpha: shared.uAlpha,
         uInvert: shared.uInvert,
         uPitch: shared.uPitch,
+        uRelief: shared.uRelief,
+        uBend: shared.uBend,
       },
       side: THREE.DoubleSide,
       polygonOffset: true,
@@ -673,7 +698,7 @@ export class Machine {
     const line = new THREE.ShaderMaterial({
       vertexShader: LINE_VERT,
       fragmentShader: LINE_FRAG,
-      uniforms: { uLinks, ...fades, uInk: shared.uInk, uTeal: shared.uTeal, uWidth: shared.uLine },
+      uniforms: { uLinks, ...fades, uInk: shared.uInk, uTeal: shared.uTeal, uMint: shared.uMint, uWidth: shared.uLine },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,

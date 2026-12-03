@@ -16,8 +16,12 @@
  * running into the browser's limit on live WebGL contexts.
  */
 import * as THREE from "three";
-import { createShared, type Machine, type Palette, type RGB, type Shared, type V3 } from "./engrave";
+import { createShared, type Drawable, type Machine, type Palette, type RGB, type Shared, type V3 } from "./engrave";
+import { vitruvian } from "./figure";
 import { city, colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
+import { aircraft, house, locomotive } from "./timeline";
+import { weave, WEAVE_HALF, WEAVE_LENGTH } from "./weave";
+import { Builder, L_FAINT, L_HAIR, L_TEAL, TEAL } from "./engrave";
 import { arm, cell, datahall, drone, gpu, humanoid, quadruped, rack, rosette, track, tug } from "./rigs";
 
 export type { Palette, RGB } from "./engrave";
@@ -46,6 +50,11 @@ export const SCENE_IDS = [
   "trustee",
   "sentinel",
   "press",
+  "vitruvian",
+  "locomotive",
+  "house",
+  "aircraft",
+  "weave",
 ] as const;
 
 export type SceneId = (typeof SCENE_IDS)[number];
@@ -146,6 +155,14 @@ interface Camera {
   still: number;
   /** Pen weight for the scene: crowded or distant subjects want a finer pen. */
   pen?: number;
+  /** Weight of the line-relief shading, 0..1 (default 1). */
+  relief?: number;
+  /** Spacing of the relief lines, as a multiple of the default. */
+  pitch?: number;
+  /** How far the relief lines step with the surface, 0..1 (default 1). */
+  bend?: number;
+  /** Light direction in view space, when the default (upper left) will not do. */
+  light?: V3;
 }
 
 interface Fade {
@@ -160,7 +177,7 @@ interface Fade {
 }
 
 interface Placed {
-  m: Machine;
+  m: Drawable;
   at?: V3;
   rotY?: number;
   scale?: number;
@@ -171,6 +188,8 @@ interface Placed {
 interface SceneDef {
   camera: Camera;
   fade?: Fade;
+  /** Frame exactly this box [min, max] instead of the solids' bounds. */
+  fit?: [V3, V3];
   build(s: Shared): Placed[];
 }
 
@@ -379,7 +398,56 @@ const SCENES: Record<SceneId, SceneDef> = {
     camera: cam({ az: 0.4, el: 0.14, margin: 1.04, sweep: 0.3, still: 9 }),
     build: (s) => [{ m: press(s) }, { m: rosette(s, 1.9, 5), dressing: true }],
   },
+  vitruvian: {
+    // Seen square-on, like the sheet it is drawn on; the scroll turns it a hair.
+    camera: cam({ az: 0, el: 0, fov: 24, margin: 1.0, sweep: 0.16, still: 4.76, relief: 0.85, pitch: 0.72, bend: 0.1, light: [-0.86, 0.3, 0.42] }),
+    fit: [
+      [-1.2, -0.3, -0.1],
+      [1.2, 2.28, 0.1],
+    ],
+    build: (s) => [{ m: vitruvian(s) }],
+  },
+  locomotive: {
+    camera: cam({ az: 0.5, el: 0.1, margin: 1.02, sweep: 0.25, lift: 0.14, still: 2.4 }),
+    fade: { floor: [0.75, 1.5] },
+    build: (s) => [{ m: locomotive(s) }],
+  },
+  house: {
+    camera: cam({ az: 0.6, el: 0.24, margin: 1.0, sweep: 0.25, lift: 0.04, still: 3 }),
+    fade: { floor: [0.8, 1.7] },
+    build: (s) => [{ m: house(s) }],
+  },
+  aircraft: {
+    camera: cam({ az: 0.62, el: 0.07, margin: 1.02, sweep: 0.25, lift: -0.55, still: 2, bend: 0.3 }),
+    fade: { floor: [1.0, 2.6] },
+    build: (s) => [{ m: aircraft(s) }],
+  },
+  weave: {
+    // Flat on, fitted to the width exactly: the four markers fall at 0, 25,
+    // 50 and 75% of the layout box whatever its shape (up to about 6:1).
+    camera: cam({ az: 0, el: 0, fov: 10, margin: 1.0, sweep: 0, still: 0, pen: 1.7 }),
+    fade: { floor: [50, 60] },
+    fit: [
+      [-WEAVE_LENGTH / 2, -WEAVE_HALF - 0.28, 0],
+      [WEAVE_LENGTH / 2, WEAVE_HALF + 0.28, 0],
+    ],
+    build: (s) => [{ m: weave(s) }, { m: weaveMarkers(s), dressing: true }],
+  },
 };
+
+/** Four hairline markers across the weave, a teal dot on each. */
+function weaveMarkers(s: Shared): Machine {
+  const b = new Builder();
+  const top = WEAVE_HALF + 0.2;
+  for (let i = 0; i < 4; i++) {
+    const x = -WEAVE_LENGTH / 2 + (i * WEAVE_LENGTH) / 4 + 0.012;
+    b.line(b.base, [[x, -top, 0], [x, top, 0]], { w: 0.5, col: L_FAINT });
+    b.line(b.base, [[x - 0.05, -top, 0], [x + 0.05, -top, 0]], { w: 0.5, col: L_HAIR });
+    b.cyl(b.base, 0.03, 0.004, { at: [x, top + 0.035, 0], axis: "z", seg: 20, accent: TEAL, edges: false });
+    b.circle(b.base, 0.055, { at: [x, top + 0.035, 0], axis: "z", w: 0.45, col: L_TEAL, seg: 28 });
+  }
+  return b.build(s);
+}
 
 // ----------------------------------------------------------- shared renderer
 
@@ -459,6 +527,7 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
       fit.union(tmp.copy(p.m.bounds).applyMatrix4(g.matrixWorld));
     }
   }
+  if (def.fit) fit.set(new THREE.Vector3(...def.fit[0]), new THREE.Vector3(...def.fit[1]));
   const subject = fit.getCenter(new THREE.Vector3());
   const size = fit.getSize(new THREE.Vector3());
   const centre = subject.clone();
@@ -473,6 +542,9 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
   shared.uFadeR.value.set(subject.x, subject.z, foot * floor[0] + 0.2, foot * floor[1] + 0.9);
   if (def.fade?.y) shared.uFadeY.value.set(def.fade.y[0], def.fade.y[1]);
   shared.uVig.value = options.bleed ? BLEED / bleed + 0.02 : 0.07;
+  shared.uRelief.value = def.camera.relief ?? 1;
+  shared.uBend.value = def.camera.bend ?? 1;
+  if (def.camera.light) shared.uLight.value.set(...def.camera.light).normalize();
 
   let motion: 0 | 1 = options.motion ?? 1;
   let active = true;
@@ -551,7 +623,7 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     shared.uRes.value.set(bw, bh);
     shared.uLine.value = 1.05 * dpr * k * pen;
     shared.uHull.value = 1.05 * dpr * k * pen;
-    shared.uPitch.value = 4.0 * clamp(k * 1.05, 0.8, 1.15);
+    shared.uPitch.value = 4.0 * clamp(k * 1.05, 0.8, 1.15) * (def.camera.pitch ?? 1);
   }
 
   function draw(): void {
@@ -562,8 +634,9 @@ export function createMachineStage(canvas: HTMLCanvasElement, options: MachineSt
     pointer.sy += (pointer.y - pointer.sy) * (motion ? 0.06 : 1);
     drag.sx += (drag.x - drag.sx) * (motion ? 0.1 : 1);
     drag.sy += (drag.y - drag.sy) * (motion ? 0.1 : 1);
-    const az = def.camera.az + (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07 - drag.sx * 0.55;
-    const el = def.camera.el + (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035 + drag.sy * 0.3;
+    const still = def.camera.sweep === 0;
+    const az = def.camera.az + (still ? 0 : (shownProgress - 0.5) * def.camera.sweep + pointer.sx * 0.07 - drag.sx * 0.55);
+    const el = def.camera.el + (still ? 0 : (0.5 - shownProgress) * 0.05 - pointer.sy * 0.035 + drag.sy * 0.3);
     aim(az, el);
     right.set(Math.cos(az), 0, -Math.sin(az));
     target.copy(centre).addScaledVector(right, -shiftBy);

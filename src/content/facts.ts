@@ -15,6 +15,7 @@ export const SOURCES = {
   podtorrent: "podtorrent.com, read 2 December 2026",
   repo: "PodTorrent network source and documentation, read 2 December 2026",
   deck: "Founder deck, “Financing the Robot Revolution”, 2026",
+  pitch: "Munerate deck, November 2026 (figures cite the third-party sources named in each claim)",
 } as const;
 
 export interface Fact {
@@ -26,6 +27,50 @@ export interface Fact {
 }
 
 export const FACTS: readonly Fact[] = [
+  // The problem and the instrument timeline
+  {
+    topic: "history",
+    claim:
+      "Every new kind of productive asset needed a new financial instrument before the world could afford it: ships and marine insurance (1688), railways and the railway bond (1840s), homes and the long mortgage (1930s), aircraft and the operating lease (1970s). For robots in the 2020s the instrument is not yet issued.",
+    source: "pitch",
+  },
+  {
+    topic: "model",
+    claim:
+      "Three gaps hold robots back: insurers are still building the data to price how these machines fail; operators pay for robots up front and earn it back over years; and no market instrument yet insures and finances a robot wherever it is sent. (China Daily, 7 and 15 October 2026; China Economic Net reported in The Nation, 26 August 2026.)",
+    source: "pitch",
+  },
+  {
+    topic: "model",
+    claim:
+      "Munerate turns machine work into an instrument capital can hold, in four steps: Capture (read the machines and their records), Attest (sign the record where it is made), Price (turn verified work into the measures finance uses), Structure (package it as a usage-priced policy, a credit line the machine repays by working, or a deal a private credit investor can bid on).",
+    source: "pitch",
+  },
+  {
+    topic: "model",
+    claim:
+      "Five million industrial robots now work in factories worldwide, more than double the number seven years ago (International Federation of Robotics, World Robotics 2026).",
+    source: "pitch",
+  },
+  {
+    topic: "model",
+    claim:
+      "Models packaged to run on your own hardware grew 464% in seven months (Hugging Face, State of Open Models, Summer 2026).",
+    source: "pitch",
+  },
+  {
+    topic: "model",
+    claim:
+      "JPMorgan expects $4.1T of a $5.5T AI build-out to be debt-driven by 2030 (reported by Fortune, June 2026); private credit is set to double from $2T towards $4T (Moody's Private Credit Outlook 2026).",
+    source: "pitch",
+  },
+  {
+    topic: "model",
+    claim:
+      "Third-party forecasts for humanoids: $100k saved a year per customer when humanoids work several shifts (JPMorgan, reported by Reuters, November 2026); 6.5M shipping a year by 2035 (Goldman Sachs, September 2026); 1 billion in service by 2050 (Morgan Stanley Research, May 2025). These are forecasts by those firms, not by Munerate.",
+    source: "pitch",
+  },
+  { topic: "company", claim: "The name comes from munerare, Latin: to reward.", source: "pitch" },
   // History: credit came first, insurance followed
   {
     topic: "history",

@@ -2,7 +2,6 @@
    src/styles/site.css; only compositions particular to this page live here. */
 
 /* Cover — the original landing, untouched: wordmark, tagline, the field. */
-.coverTop,
 .coverBottom {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -14,16 +13,9 @@
   color: var(--ink-soft);
 }
 
-.coverTop > :last-child,
 .coverBottom > :last-child {
   justify-self: end;
   text-align: right;
-}
-
-.coverMark {
-  width: clamp(19px, 2vw, 26px);
-  height: auto;
-  color: var(--ink-soft);
 }
 
 .enter {
@@ -55,22 +47,17 @@
   }
 }
 
-/* Plate I — the colossus turns beside the cover line, with no edge of its own. */
-/* Doubled class: the stage's own wrapper styles must not win over placement. */
-.colossus.colossus {
-  position: absolute;
-  left: max(-4vw, -3rem);
-  top: 50%;
-  translate: 0 -50%;
-  width: min(52vw, 46rem);
+.vitruvian {
   aspect-ratio: 1 / 1;
-  z-index: 0;
+  width: 100%;
+  max-width: 38rem;
+  margin-inline: auto;
 }
 
 .plateOne {
-  justify-self: end;
+  justify-self: start;
   min-width: 0;
-  max-width: 36rem;
+  max-width: 46rem;
   text-align: left;
 }
 
@@ -95,24 +82,110 @@
   color: var(--ink);
 }
 
-/* Plate II — four ages of credit and cover. */
-.ages {
+/* The problem: three gaps, then the pattern they belong to. */
+.gaps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-6);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
   margin: var(--space-12) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.age {
-  display: flex;
-  flex-direction: column;
+.gaps li {
+  padding-top: var(--space-4);
   border-top: 1px solid var(--rule-strong);
 }
 
-.ageYear {
-  padding: var(--space-4) 0 0;
+.gaps h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+
+.gaps p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.thesis {
+  margin: var(--space-16) 0 0;
+  max-width: 34rem;
+  font-size: var(--fs-lede);
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* The instrument timeline: five assets, five instruments, one still open. */
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.timelineArt {
+  aspect-ratio: 3 / 2;
+  width: 100%;
+}
+
+.timelineYear,
+.timelineAsset,
+.timelineInstrument {
+  display: block;
+}
+
+.timelineYear {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.timelineAsset {
+  margin-top: var(--space-1);
+  color: var(--ink-soft);
+}
+
+.timelineInstrument {
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.timelineOpen .timelineInstrument {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sources,
+.source {
+  margin: var(--space-8) 0 0;
+  max-width: 60rem;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.source {
+  margin-top: var(--space-3);
+}
+
+/* The solution: a tangle becomes a weave across four steps. */
+.weaveLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-12);
   font-size: var(--fs-meta);
   font-weight: 500;
   letter-spacing: var(--tracking-caps);
@@ -120,79 +193,102 @@
   color: var(--accent-text);
 }
 
-.ageBody {
-  padding: var(--space-2) 0 0;
-  flex: 1;
-}
-
-.ageBody h3 {
-  margin: 0 0 var(--space-2);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.ageBody p {
-  margin: 0;
-  font-size: var(--fs-small);
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
-.ageArt {
-  aspect-ratio: 3 / 2;
+.weave {
   width: 100%;
-  margin-top: var(--space-4);
+  aspect-ratio: 4 / 1;
 }
 
-.today {
-  margin: var(--space-12) 0 0;
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--rule-strong);
-  font-size: var(--fs-lede);
-  line-height: 1.4;
-  color: var(--ink);
-  max-width: 46rem;
-  text-wrap: balance;
-}
-
-.today b {
-  color: var(--accent-text);
-  font-weight: 500;
-}
-
-/* Plate III — the three verbs under a parade of machines. */
-.parade {
-  margin-top: var(--space-8);
-  aspect-ratio: 16 / 5;
-  width: 100%;
-}
-
-.verbs {
+.steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.step {
+  display: block;
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.steps p {
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* Why now, and what comes next: figures with their sources. */
+.stats,
+.ahead {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12) var(--space-8);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li,
+.ahead li {
+  padding-top: var(--space-4);
   border-top: 1px solid var(--rule-strong);
 }
 
-.verbs li {
-  padding: var(--space-8) var(--space-8) var(--space-8) 0;
-}
-
-.verbs li + li {
-  padding-left: var(--space-8);
-  border-left: 1px solid var(--rule);
-}
-
-.verb {
+.figure {
   display: block;
-  font-size: var(--fs-h1);
+  font-size: var(--fs-display);
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
   line-height: 1;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--accent-text);
+}
+
+.stats h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+
+.stats p,
+.ahead p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.ahead p {
+  margin-top: var(--space-3);
+}
+
+.latin {
+  margin: var(--space-12) 0 0;
+  font-size: var(--fs-h2);
+  color: var(--ink-soft);
+}
+
+.latin b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The parade closes the solution section. */
+.parade {
+  margin-top: var(--space-12);
+  aspect-ratio: 16 / 5;
+  width: 100%;
 }
 
 .verbNo {
@@ -202,12 +298,6 @@
   font-weight: 700;
   letter-spacing: var(--tracking-caps);
   color: var(--accent-text);
-}
-
-.verbs p {
-  margin: var(--space-4) 0 0;
-  line-height: 1.55;
-  color: var(--ink);
 }
 
 .nots {
@@ -305,7 +395,11 @@
 }
 
 @media (max-width: 1000px) {
-  .ages {
+  .timeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -315,15 +409,6 @@
 }
 
 @media (max-width: 860px) {
-  .colossus.colossus {
-    position: relative;
-    left: 0;
-    top: auto;
-    translate: none;
-    width: 100%;
-    margin-bottom: calc(var(--space-8) * -1);
-  }
-
   .plateOne {
     justify-self: stretch;
     max-width: none;
@@ -334,19 +419,14 @@
     aspect-ratio: 16 / 9;
   }
 
-  .verbs {
+  .gaps,
+  .stats,
+  .ahead {
     grid-template-columns: 1fr;
   }
 
-  .verbs li,
-  .verbs li + li {
-    padding: var(--space-6) 0;
-    border-left: 0;
-    border-top: 1px solid var(--rule);
-  }
-
-  .verbs li:first-child {
-    border-top: 0;
+  .weave {
+    aspect-ratio: 5 / 2;
   }
 
   .parade {
@@ -361,16 +441,18 @@
 }
 
 @media (max-width: 560px) {
-  .ages {
+  .timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps {
     grid-template-columns: 1fr;
   }
 
-  .coverTop > :last-child,
   .coverBottom > :first-child {
     display: none;
   }
 
-  .coverTop,
   .coverBottom {
     grid-template-columns: 1fr auto;
   }

@@ -32,6 +32,7 @@ export const FOOTER = [
   {
     title: "Contact and legal",
     links: [
+      { href: "/history", label: "History" },
       { href: "/access", label: "Contact" },
       { href: "/legal/disclaimer", label: "Disclaimer" },
       { href: "/legal/terms", label: "Terms" },

@@ -9,6 +9,7 @@ const PATHS = [
   "/data",
   "/security",
   "/how-the-money-flows",
+  "/history",
   "/research",
   "/research/method",
   "/research/corrections",

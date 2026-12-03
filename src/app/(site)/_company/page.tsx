@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/components/site/CtaBand";
 import { PageHero } from "@/components/site/PageHero";
-import { Todo } from "@/components/site/Todo";
 
 export const metadata: Metadata = {
   title: "Company — munerate",
@@ -31,7 +30,7 @@ export default function Company() {
     <>
       <PageHero
         eyebrow="Company"
-        title="Finance for intelligence"
+        title="A team that ships and wins, in public."
         lede="Munerate is a financial rail for machines that work. It turns their telemetry into data that lenders, insurers and investors can price, places the financing, and instructs settlement. It is not a bank and not an insurer."
       />
 
@@ -42,9 +41,42 @@ export default function Company() {
               <p className="eyebrow">Founders</p>
               <h2 className="h2">Who runs it</h2>
             </div>
-            <p>
-              <Todo id="founders" />
-            </p>
+            <ul className="grid-2" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              <li className="card">
+                <p className="eyebrow" style={{ margin: 0 }}>
+                  Co-founder
+                </p>
+                <h3 className="h2">Adam Place</h3>
+                <p>
+                  Serial entrepreneur and solutions architect. AMD ROCm Certified Associate, 15 years in tech with
+                  solutions delivered to Fortune 500 companies and major global enterprises.
+                </p>
+              </li>
+              <li className="card">
+                <p className="eyebrow" style={{ margin: 0 }}>
+                  Co-founder
+                </p>
+                <h3 className="h2">Logesh Rajappa</h3>
+                <p>
+                  Full-stack engineer with 8 years of experience. Previously at Infosys and Syncfusion, with software
+                  delivered for WABCO, Walmart and IBM. Studied at Hindustan University.
+                </p>
+              </li>
+            </ul>
+            <ul className="grid-3" style={{ listStyle: "none", margin: "var(--space-8) 0 0", padding: 0 }}>
+              <li className="card">
+                <h3 className="h2">10 wins</h3>
+                <p>The co-founders have won 10 top hackathon awards together.</p>
+              </li>
+              <li className="card">
+                <h3 className="h2">150+ tests</h3>
+                <p>Automated checks in the PodTorrent codebase, written alongside the product.</p>
+              </li>
+              <li className="card">
+                <h3 className="h2">Hong Kong</h3>
+                <p>Where Asia&apos;s machine makers meet global capital.</p>
+              </li>
+            </ul>
           </div>
         </section>
 
@@ -67,7 +99,7 @@ export default function Company() {
               <li>
                 <div>
                   <h3 className="h3">A robot credit and insurance demo, shown in public</h3>
-                  <p>Demonstrated on a robot at Robots &amp; Beers, Hong Kong, 12 November 2026.</p>
+                  <p>Demonstrated live on a robot in Hong Kong, 12 November 2026.</p>
                 </div>
               </li>
               <li>
@@ -77,9 +109,6 @@ export default function Company() {
                 </div>
               </li>
             </ul>
-            <p className="small muted" style={{ marginTop: "var(--space-6)" }}>
-              Founding date and further milestones: <Todo id="record" />
-            </p>
           </div>
         </section>
 
@@ -87,19 +116,35 @@ export default function Company() {
           <div className="wrap">
             <div className="section__head" data-field-quiet>
               <p className="eyebrow">Press and talks</p>
-              <h2 className="h2">Where we have spoken</h2>
+              <h2 className="h2">Recent talks and live demos</h2>
             </div>
-            <table className="kv">
-              <tbody>
-                <tr>
-                  <th scope="row">12 November 2026</th>
-                  <td>Robots &amp; Beers meetup, Hong Kong. Live robot demo.</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="small muted" style={{ marginTop: "var(--space-6)" }}>
-              <Todo id="press" />
-            </p>
+            <div className="table-scroll">
+              <table className="kv">
+                <tbody>
+                  <tr>
+                    <th scope="row">10 November 2026</th>
+                    <td>
+                      HKWD PechaKucha. Introducing PodTorrent to local web developers led directly to onboarding
+                      early compute providers.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">12 November 2026</th>
+                    <td>
+                      Auki Labs, Kowloon. Live demo of robot credit ratings in retail. It showed where telemetry
+                      should drive the risk engine.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">18 November 2026</th>
+                    <td>
+                      AI Tinkerers HK, at WeLab Bank. The demo featured live AI-driven financial analysis of
+                      manufacturer financing.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -123,9 +168,6 @@ export default function Company() {
                 </li>
               ))}
             </ul>
-            <p className="small muted" style={{ marginTop: "var(--space-6)" }}>
-              <Todo id="repos" />
-            </p>
           </div>
         </section>
 
