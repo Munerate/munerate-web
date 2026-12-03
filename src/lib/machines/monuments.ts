@@ -1,7 +1,7 @@
 /**
  * Monuments and vignettes: the scenes that are not a single robot.
  *
- * The colossus, the city, the halls and conveyor of the works, and the small
+ * The colossus, the halls and conveyor of the works, and the small
  * mechanisms that stand for an idea — the ship on its wave-lines, the dice,
  * the ledger, the exchange of clockwork, the vault, the sentinel, and the
  * rose engine that cuts the brand's own pattern.
@@ -172,77 +172,6 @@ export function colossus(shared: Shared): Machine {
     H.rotation.z = 0.02 * sin(t * 0.21);
     for (let i = 0; i < rings.length; i++) rings[i]!.rotation.z = (i % 2 ? -1 : 1) * t * (0.05 - i * 0.004) + i;
     rays.rotation.z = -t * 0.008;
-  };
-  return m;
-}
-
-// ----------------------------------------------------------------- the city
-
-/** A skyline of stepped towers in three receding rows, with airships. */
-export function city(shared: Shared): Machine {
-  const b = new Builder();
-  const B = b.base;
-  const rows: Array<[number, number, number, number]> = [
-    // z, towers, height scale, x span
-    [-7, 13, 1.5, 22],
-    [-3.6, 11, 1.15, 18],
-    [0, 9, 0.8, 15],
-  ];
-  let seed = 3;
-  for (const [z, count, hs, span] of rows) {
-    for (let i = 0; i < count; i++) {
-      seed++;
-      const x = -span / 2 + ((i + 0.5 + (rnd(seed) - 0.5) * 0.5) * span) / count;
-      const w0 = 0.7 + rnd(seed * 3) * 0.6;
-      const h0 = (1.6 + rnd(seed * 5) * 3.2 + (i === Math.floor(count / 2) ? 1.6 : 0)) * hs;
-      const tiers = 3 + Math.floor(rnd(seed * 7) * 3);
-      let y = 0;
-      let w = w0;
-      for (let k = 0; k < tiers; k++) {
-        const th = (h0 * (k === 0 ? 0.46 : 0.54 / (tiers - 1))) * (1 - k * 0.04);
-        const d = w * 0.8;
-        b.box(B, w, th, d, { at: [x, y + th / 2, z] });
-        // Pilasters: the vertical lines that make it a tower.
-        const n = Math.max(2, Math.round(w / 0.11));
-        for (let j = 1; j < n; j++) b.line(B, [[x - w / 2 + (j * w) / n, y + 0.04, z + d / 2 + 0.003], [x - w / 2 + (j * w) / n, y + th - 0.03, z + d / 2 + 0.003]], { w: 0.4, col: j % 2 ? L_FAINT : L_INK });
-        y += th;
-        w *= 0.72;
-      }
-      // Crown: a finial, sometimes a fan.
-      b.taper(B, w * 0.9, w * 0.7, 0.03, 0.03, 0.3 * hs + 0.2, { at: [x, y + (0.3 * hs + 0.2) / 2, z] });
-      b.line(B, [[x, y + 0.3 * hs + 0.2, z], [x, y + 0.3 * hs + 0.75, z]], { w: 0.6 });
-      if (rnd(seed * 11) > 0.55) b.sph(B, 0.03, { at: [x, y + 0.3 * hs + 0.76, z], seg: 6, accent: LIGHT, phase: rnd(seed * 13), edges: false });
-    }
-  }
-  // Airships drifting between the rows.
-  const ships: Link[] = [];
-  const berths: Array<[number, number, number]> = [
-    [5.4, -5.2, 1.0],
-    [7.2, -1.8, 0.7],
-  ];
-  for (const [y, z, sc] of berths) {
-    const A = b.link(B, [0, y, z]);
-    const hull = new THREE.SphereGeometry(1, 22, 12);
-    hull.scale(1.5 * sc, 0.34 * sc, 0.34 * sc);
-    b.add(A, hull, { edges: false }, "y", 60);
-    for (let i = -5; i <= 5; i++) {
-      const u = i / 6;
-      const r = 0.345 * sc * Math.sqrt(1 - u * u);
-      b.circle(A, r, { at: [u * 1.5 * sc, 0, 0], axis: "x", w: 0.45, seg: 28 });
-    }
-    b.box(A, 0.5 * sc, 0.09 * sc, 0.12 * sc, { at: [0.1 * sc, -0.37 * sc, 0] });
-    b.box(A, 0.012, 0.012, 0.012, { at: [0.3 * sc, -0.38 * sc, 0.07 * sc], accent: LIGHT, phase: y, edges: false });
-    for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) b.taper(A, 0.36 * sc, 0.02, 0.16 * sc, 0.02, 0.26 * sc, { at: [-1.3 * sc, cos(r) * 0.2 * sc, sin(r) * 0.2 * sc], rot: [r, 0, 0], lean: [-0.1 * sc, 0] });
-    b.cyl(A, 0.03 * sc, 0.1 * sc, { at: [1.5 * sc, 0, 0], axis: "x", seg: 8, accent: TEAL });
-    ships.push(A);
-  }
-  const m = b.build(shared);
-  m.animate = (t) => {
-    ships[0]!.position.x = ((t * 0.16 + 6) % 26) - 13;
-    ships[0]!.position.y = 5.4 + 0.08 * sin(t * 0.4);
-    ships[1]!.position.x = 11 - ((t * 0.11 + 9) % 22);
-    ships[1]!.rotation.y = Math.PI;
-    ships[1]!.position.y = 7.2 + 0.06 * sin(t * 0.33 + 2);
   };
   return m;
 }

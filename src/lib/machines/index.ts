@@ -23,7 +23,8 @@ import { line, LINE_FIT, type LineController, type LineInput } from "./line";
 export type { LineCellInput, LineInput } from "./line";
 
 export { VITRUVIAN_ACTS, VITRUVIAN_LOOP_S, type VitruvianAct } from "./figure";
-import { city, colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
+import { city, CITY_FIT } from "./city";
+import { colossus, conveyor, dice, exchange, halls, ledger, press, sentinel, vault, voyage } from "./monuments";
 import { aircraft, house, locomotive } from "./timeline";
 import { weave, WEAVE_HALF, WEAVE_LENGTH } from "./weave";
 import { Builder, L_FAINT, L_HAIR, L_TEAL, TEAL } from "./engrave";
@@ -358,21 +359,12 @@ const SCENES: Record<SceneId, SceneDef> = {
     build: (s) => [{ m: colossus(s) }],
   },
   city: {
-    camera: cam({ az: 0.1, el: 0.03, fov: 24, margin: 0.66, sweep: 0.12, lift: 0.1, still: 4, pen: 0.8 }),
-    fade: { y: [0.0, 1.5], depth: [0.9, 2.6] },
-    build: (s) => {
-      const out: Placed[] = [{ m: city(s) }];
-      [
-        [-3.2, 4.1, 1.2],
-        [2.4, 3.3, 1.6],
-        [5.6, 4.9, 0.6],
-      ].forEach((p, i) => {
-        const d = drone(s);
-        d.offset = i * 2.3;
-        out.push({ m: d, at: p as V3, scale: 0.9, dressing: true });
-      });
-      return out;
-    },
+    // The frame is the middle of the city: in a wide frieze the whole
+    // skyline shows, in a tall frame its ends run out into the vignette.
+    camera: cam({ az: 0.1, el: 0.075, fov: 24, margin: 0.92, sweep: 0.1, lift: 0.0, still: 4, pen: 0.8, relief: 0.6, pitch: 0.85 }),
+    fade: { y: [-1.4, 0.25], depth: [0.6, 3.2], floor: [1.5, 2.8] },
+    fit: CITY_FIT,
+    build: (s) => city(s).map((m, i) => ({ m, dressing: i > 0 })),
   },
   works: {
     camera: cam({ az: 0.2, el: 0.09, fov: 20, margin: 0.84, sweep: 0.16, lift: 0.22, still: 2, pen: 0.8 }),
