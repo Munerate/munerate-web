@@ -2,4 +2,4 @@ export { createLiveController, type LiveController, type LiveMode, type LiveStat
 export type { FinishedCall, FlowStats } from "./flow";
 export { fmtCount, fmtUsd, machineName, priceLabel, secs, shortModel, usdFine } from "./format";
 export { SIM_ANSWER } from "./simulated";
-export type { FeedResponse, LiveFlight, NetEdge, NetNode, Traffic } from "./types";
+export type { FeedResponse, NetworkTotals, LiveFlight, NetEdge, NetNode, Traffic } from "./types";

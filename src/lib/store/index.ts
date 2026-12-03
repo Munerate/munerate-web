@@ -34,6 +34,8 @@ interface Driver {
   put<T>(collection: string, id: string, data: T): Promise<Doc<T>>;
   list<T>(collection: string, limit: number): Promise<Doc<T>[]>;
   remove(collection: string, id: string): Promise<void>;
+  /** Add numbers to a document's numeric fields in one step (creating it at zero). */
+  add(collection: string, id: string, delta: Record<string, number>): Promise<void>;
 }
 
 // ------------------------------------------------------------- Postgres
@@ -97,6 +99,18 @@ function postgres(url: string): Driver {
       await init();
       await sql.query("DELETE FROM docs WHERE collection = $1 AND id = $2", [collection, id]);
     },
+    async add(collection: string, id: string, delta: Record<string, number>) {
+      await init();
+      // One statement, so concurrent requests cannot lose each other's increments.
+      await sql.query(
+        `INSERT INTO docs (collection, id, data, created_at, updated_at) VALUES ($1, $2, $3::jsonb, $4, $4)
+         ON CONFLICT (collection, id) DO UPDATE SET updated_at = EXCLUDED.updated_at, data = docs.data || (
+           SELECT COALESCE(jsonb_object_agg(e.key, COALESCE((docs.data ->> e.key)::numeric, 0) + (e.value)::numeric), '{}'::jsonb)
+           FROM jsonb_each_text(EXCLUDED.data) AS e
+         )`,
+        [collection, id, JSON.stringify(delta), Date.now()],
+      );
+    },
   };
 }
 
@@ -150,6 +164,16 @@ function file(): Driver {
         delete db[collection]?.[id];
       });
     },
+    async add(collection: string, id: string, delta: Record<string, number>) {
+      await mutate((db) => {
+        const now = Date.now();
+        const col = (db[collection] ??= {});
+        const prev = (col[id]?.data ?? {}) as Record<string, number>;
+        const next: Record<string, number> = { ...prev };
+        for (const [k, v] of Object.entries(delta)) next[k] = (Number(prev[k]) || 0) + v;
+        col[id] = { id, data: next, createdAt: col[id]?.createdAt ?? now, updatedAt: now };
+      });
+    },
   };
 }
 
@@ -176,6 +200,8 @@ export const store = {
   /** Newest first. Collections are small; filter in the caller. */
   list: <T>(collection: string, limit = 1000) => driverFor().list<T>(collection, limit),
   remove: (collection: string, id: string) => driverFor().remove(collection, id),
+  /** Atomic increment of numeric fields; creates the document if missing. */
+  add: (collection: string, id: string, delta: Record<string, number>) => driverFor().add(collection, id, delta),
 };
 
 /** Collection names, in one place so features cannot collide. */
@@ -188,4 +214,5 @@ export const COLLECTIONS = {
   researchIssues: "research_issues",
   researchRuns: "research_runs",
   corrections: "corrections",
+  counters: "counters",
 } as const;

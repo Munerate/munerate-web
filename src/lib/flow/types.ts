@@ -83,9 +83,16 @@ export interface Traffic {
 }
 
 /** What /api/network/feed returns to the browser. */
+/** Everything this website has put through the network so far (src/lib/agent/totals.ts). */
+export interface NetworkTotals {
+  requests: number;
+  tokensOut: number;
+  usd: number;
+}
+
 export type FeedResponse =
-  | { connected: false; agent: boolean }
-  | { connected: true; agent: boolean; t: number; nodes: NetNode[]; edges: NetEdge[]; flights: LiveFlight[]; traffic: Traffic[] };
+  | { connected: false; agent: boolean; totals?: NetworkTotals | null }
+  | { connected: true; agent: boolean; totals?: NetworkTotals | null; t: number; nodes: NetNode[]; edges: NetEdge[]; flights: LiveFlight[]; traffic: Traffic[] };
 
 /** The id of this website's entry point in the scene. Not a machine. */
 export const SELF = "self";

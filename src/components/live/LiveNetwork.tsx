@@ -10,6 +10,7 @@ import {
   shortModel,
   usdFine,
   type FeedResponse,
+  type NetworkTotals,
   type FinishedCall,
   type LiveController,
   type LiveState,
@@ -61,10 +62,20 @@ const PILL: Record<LiveState["mode"], string> = {
   simulated: "Simulated",
 };
 
+/** Totals stored before this visit began; this page adds what it sees to them. */
+let baseTotals: NetworkTotals | null = null;
+const baseListeners = new Set<() => void>();
+
 const fetchFeed = async (): Promise<FeedResponse> => {
   const res = await fetch("/api/network/feed", { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error(String(res.status));
-  return (await res.json()) as FeedResponse;
+  if (!res.ok) throw new Error(`feed ${res.status}`);
+  const body = (await res.json()) as FeedResponse;
+  // Taken once, on the first answer: later calls are counted by the scene itself.
+  if (!baseTotals && body.totals) {
+    baseTotals = body.totals;
+    baseListeners.forEach((fn) => fn());
+  }
+  return body;
 };
 
 const plural = (n: number, one: string, many = one + "s") => `${fmtCount(n)} ${n === 1 ? one : many}`;
@@ -266,6 +277,17 @@ export default function LiveNetwork() {
   const canAsk = live && state.agent;
   const offline = mode === "offline" || mode === "simulated";
   const s = state.stats;
+  const [base, setBase] = useState<NetworkTotals | null>(baseTotals);
+  useEffect(() => {
+    const update = () => setBase(baseTotals);
+    baseListeners.add(update);
+    update();
+    return () => {
+      baseListeners.delete(update);
+    };
+  }, []);
+  // Simulated figures never mix with real totals.
+  const carried = mode === "simulated" ? null : base;
 
   return (
     <div ref={hostRef} className={`plate ${styles.panel}`} data-mode={mode}>
@@ -305,22 +327,22 @@ export default function LiveNetwork() {
           ) : null}
         </div>
 
-        <dl className={styles.readout} aria-label={mode === "simulated" ? "Simulated figures, since you opened this page" : "Since you opened this page"}>
+        <dl className={styles.readout} aria-label={mode === "simulated" ? "Simulated figures, since you opened this page" : carried ? "All questions answered through this website" : "Since you opened this page"}>
           <div>
             <dt>Tokens / second</dt>
             <dd className="num">{s.rate < 0.5 ? "0" : fmtCount(s.rate)}</dd>
           </div>
           <div>
             <dt>Requests</dt>
-            <dd className="num">{fmtCount(s.calls)}</dd>
+            <dd className="num">{fmtCount(s.calls + (carried?.requests ?? 0))}</dd>
           </div>
           <div>
             <dt>Tokens out</dt>
-            <dd className="num">{fmtCount(s.tokens)}</dd>
+            <dd className="num">{fmtCount(s.tokens + (carried?.tokensOut ?? 0))}</dd>
           </div>
           <div className={styles.money}>
             <dt>Metered, US dollars</dt>
-            <dd className="num">{usdFine(s.usd)}</dd>
+            <dd className="num">{usdFine(s.usd + (carried?.usd ?? 0))}</dd>
           </div>
         </dl>
 

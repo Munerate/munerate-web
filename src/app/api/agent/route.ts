@@ -1,5 +1,6 @@
 import { systemPrompt } from "@/lib/agent/prompt";
 import { MAX_QUESTION_CHARS } from "@/lib/agent/starters";
+import { recordCall } from "@/lib/agent/totals";
 import { agentModel, readFeed, upstream } from "@/lib/agent/upstream";
 import { clientIp, ipKey, rateLimit } from "@/lib/security";
 
@@ -289,6 +290,7 @@ export async function POST(req: Request) {
           }
         }
         send({ type: "end", status: 200, tokensIn, tokensOut: tokensOut ?? chunks, durationMs, usd });
+        await recordCall({ tokensOut: tokensOut ?? chunks, usd });
         close();
       } finally {
         settled();

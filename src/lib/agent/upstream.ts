@@ -8,6 +8,7 @@
  * what reaches the browser is rebuilt field by field below.
  */
 import "server-only";
+import { readTotals } from "@/lib/agent/totals";
 import type { FeedResponse, LiveFlight, NetEdge, NetModel, NetNode, NodeState, Traffic } from "@/lib/flow/types";
 
 export interface Upstream {
@@ -144,6 +145,6 @@ export function readFeed(maxAgeMs = 900): Promise<Omit<Live, "connected" | "agen
 
 export async function feedResponse(): Promise<FeedResponse> {
   const agent = agentConfigured();
-  const feed = await readFeed();
-  return feed ? { connected: true, agent, ...feed } : { connected: false, agent };
+  const [feed, totals] = await Promise.all([readFeed(), readTotals()]);
+  return feed ? { connected: true, agent, totals, ...feed } : { connected: false, agent, totals };
 }
