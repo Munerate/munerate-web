@@ -378,7 +378,7 @@ export default function Home() {
               </h2>
               <p className="lede" style={{ color: "var(--ink)" }}>
                 This is the PodTorrent network as it is right now: independently owned
-                machines, in open alpha. Your question is the traffic.
+                machines, answering live. Your question is the traffic.
               </p>
             </div>
             <LiveNetwork />

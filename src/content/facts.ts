@@ -155,7 +155,7 @@ export const FACTS: readonly Fact[] = [
   {
     topic: "inference",
     claim:
-      "PodTorrent is in open alpha: inference is real and every request is metered in US dollars at the price the machine set. Payouts to operators are being switched on in stages; podtorrent.com has the current status.",
+      "PodTorrent is live and any machine can connect: inference is real and every request is metered in US dollars at the price the machine set. Payouts to operators are being switched on in stages; podtorrent.com has the current status.",
     source: "podtorrent",
     url: "https://podtorrent.com",
   },

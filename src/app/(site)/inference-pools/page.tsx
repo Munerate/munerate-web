@@ -44,11 +44,11 @@ export default function InferencePools() {
               <li>
                 <div>
                   <h3 className="h3">
-                    Supply <Status kind="alpha" />
+                    Supply <Status kind="alpha">Connect your machine now</Status>
                   </h3>
                   <p>
                     Anyone can run a node on any hardware and set a price in dollars. The software that runs on an
-                    operator&apos;s machine is open source under the Apache-2.0 licence. The network is in open alpha
+                    operator&apos;s machine is open source under the Apache-2.0 licence. The network is live
                     today: inference is real.
                   </p>
                 </div>
@@ -56,7 +56,7 @@ export default function InferencePools() {
               <li>
                 <div>
                   <h3 className="h3">
-                    Paid demand <Status kind="alpha" />
+                    Paid demand <Status kind="alpha">Open now</Status>
                   </h3>
                   <p>
                     Buyers call one OpenAI-compatible API. Every request is metered in US dollars at the price the

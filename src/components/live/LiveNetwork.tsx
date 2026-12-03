@@ -519,7 +519,7 @@ export default function LiveNetwork() {
         ) : null}
 
         <p className={styles.foot}>
-          PodTorrent is in open alpha. Amounts are metered in US dollars at each machine’s own price. Machines are shown under opaque ids; operators are not named. Counts, timings and costs are the
+          PodTorrent is live and open to any machine. Amounts are metered in US dollars at each machine’s own price. Machines are shown under opaque ids; operators are not named. Counts, timings and costs are the
           network’s own. In the picture a particle can stand for several tokens, and how fast it crosses is fixed.
         </p>
       </div>

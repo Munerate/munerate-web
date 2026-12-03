@@ -90,7 +90,7 @@ export default function Company() {
             <ul className="steps">
               <li>
                 <div>
-                  <h3 className="h3">An open-source inference network in open alpha</h3>
+                  <h3 className="h3">An open-source inference network, live</h3>
                   <p>
                     PodTorrent serves real inference on independently owned machines, each priced in US dollars.
                   </p>

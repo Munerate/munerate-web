@@ -46,7 +46,7 @@ export const PODTORRENT_URL = "https://podtorrent.com";
 /** What is and is not live. One vocabulary, used by every status label. */
 export const STATUS = {
   live: "Live",
-  alpha: "Open alpha",
+  alpha: "Live now",
   demo: "Demo",
   pilot: "In pilot",
   open: "Applications open",
